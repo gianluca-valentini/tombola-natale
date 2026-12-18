@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombola della Fisica di Natale — 3ª Liceo Linguistico</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX via CDN (jsdelivr) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --pine-deep: #0c261c;
+      --pine-mid: #123326;
+      --burgundy: #8f1d2c;
+      --burgundy-light: #b91c2e;
+      --gold: #d4af37;
+      --gold-light: #f2d06b;
+      --cream: #f8f3e6;
+      --slate-dark: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #184231 0%, #0c261c 58%, #071711 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 40; }
+
+    @keyframes urnShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, -6px) rotate(-8deg); }
+      30% { transform: translate(10px, 5px) rotate(8deg); }
+      45% { transform: translate(-8px, 4px) rotate(-5deg); }
+      60% { transform: translate(8px, -5px) rotate(6deg); }
+      75% { transform: translate(-5px, -3px) rotate(-3deg); }
+      90% { transform: translate(5px, 2px) rotate(3deg); }
+    }
+    .shaking { animation: urnShake 0.32s ease-in-out infinite; }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 24px rgba(212, 175, 55, 0.4), 0 0 60px rgba(143, 29, 44, 0.25); }
+      50% { box-shadow: 0 0 44px rgba(242, 208, 107, 0.72), 0 0 85px rgba(185, 28, 46, 0.4); }
+    }
+    .ball-gold {
+      background: radial-gradient(circle at 30% 25%, #fff6d6 0%, #f2d06b 35%, #d4af37 70%, #997316 100%);
+      animation: pulseGold 2.4s ease-in-out infinite;
+    }
+    .ball-red {
+      background: radial-gradient(circle at 30% 25%, #ff8b91 0%, #b91c2e 38%, #8f1d2c 75%, #4a0e12 100%);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-stage { animation: fadeSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .glass-panel {
+      background: rgba(18, 51, 38, 0.76);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+
+    .cream-card {
+      background: linear-gradient(180deg, #fdfbf7 0%, #f6efe0 100%);
+      color: var(--slate-dark);
+      border: 2px solid rgba(212, 175, 55, 0.6);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+    }
+
+    .exercise-math .katex { font-size: 1.28em; color: #1f2937; }
+    .solution-math .katex { font-size: 1.16em; color: #1f2937; }
+
+    .board-cell { transition: all 0.2s ease; }
+    .board-cell-drawn {
+      background: linear-gradient(135deg, #b91c2e 0%, #7d1522 100%);
+      color: #fef3c7;
+      border-color: #f2d06b;
+      box-shadow: 0 2px 8px rgba(143, 29, 44, 0.5);
+      cursor: pointer;
+    }
+    .board-cell-drawn:hover {
+      transform: scale(1.1);
+      z-index: 5;
+      box-shadow: 0 0 12px rgba(242, 208, 107, 0.85);
+    }
+    .board-cell-current {
+      background: linear-gradient(135deg, #f2d06b 0%, #d4af37 100%);
+      color: #1f2937;
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(242, 208, 107, 0.95);
+      transform: scale(1.08);
+      font-weight: 800;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f2d06b 0%, #d4af37 55%, #b38a1e 100%);
+      color: #1a1205;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-2px); }
+    .btn-gold:active { transform: translateY(1px); }
+
+    .btn-red {
+      background: linear-gradient(135deg, #b91c2e 0%, #8f1d2c 100%);
+      color: #fdfbf7;
+      box-shadow: 0 10px 26px rgba(143, 29, 44, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .btn-red:hover { filter: brightness(1.08); transform: translateY(-2px); }
+  </style>
+</head>
+<body class="relative antialiased">
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+    <!-- Header -->
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full ball-red flex items-center justify-center border-2 border-[#f2d06b] shadow-lg text-xl shrink-0">
+          ⚛️
+        </div>
+        <div>
+          <h1 class="font-serif-title text-xl sm:text-2xl font-bold text-[#f2d06b] leading-tight">
+            Tombola della Fisica di Natale
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-100/85 font-medium">
+            3ª Liceo Linguistico &bull; Equivalenze, Densità, Misure Ripetute, Vettori
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-black/30 border border-[#d4af37]/40 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs sm:text-sm">
+          <span>Estratti: <strong id="count-drawn" class="text-[#f2d06b]">0</strong> / 90</span>
+          <span class="text-white/30">|</span>
+          <span>Rimasti: <strong id="count-remaining" class="text-emerald-300">90</strong></span>
+        </div>
+
+        <button id="btn-toggle-sound" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Attiva/Disattiva audio">
+          <span id="sound-icon">🔇</span> <span class="hidden sm:inline">Audio</span>
+        </button>
+
+        <button id="btn-toggle-snow" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Attiva/Disattiva neve">
+          ❄️ <span class="hidden sm:inline">Neve</span>
+        </button>
+
+        <button id="btn-toggle-history" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          📜 <span class="hidden sm:inline">Cronologia</span>
+        </button>
+
+        <button id="btn-toggle-board" class="xl:hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          🔢 <span>Tabellone</span>
+        </button>
+
+        <button id="btn-reset-open" class="px-3 py-2 rounded-xl bg-[#8f1d2c]/85 hover:bg-[#b91c2e] border border-[#f2d06b]/45 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          🔄 <span class="hidden sm:inline">Ricomincia</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <!-- Stage Area -->
+      <section class="xl:col-span-8 flex flex-col gap-4">
+        <div class="cream-card rounded-3xl p-6 sm:p-10 min-h-[480px] sm:min-h-[540px] flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-3 left-4 text-[#8f1d2c]/20 text-2xl select-none">✦</div>
+          <div class="absolute top-3 right-4 text-[#8f1d2c]/20 text-2xl select-none">✦</div>
+          <div class="absolute bottom-3 left-4 text-[#8f1d2c]/20 text-2xl select-none">✦</div>
+          <div class="absolute bottom-3 right-4 text-[#8f1d2c]/20 text-2xl select-none">✦</div>
+
+          <!-- FASE 1: IDLE / SHAKE -->
+          <div id="phase-shake" class="flex-1 flex flex-col items-center justify-center text-center py-6 animate-stage">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#123326] text-[#f2d06b] text-xs sm:text-sm font-bold uppercase tracking-wider mb-6">
+              ✨ Urna della Fisica
+            </span>
+
+            <div class="relative mb-7">
+              <div id="shake-ball" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full ball-red border-4 border-[#f2d06b] shadow-2xl flex flex-col items-center justify-center text-white select-none">
+                <span id="shake-number" class="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-md">?</span>
+                <span id="shake-label" class="text-[11px] uppercase tracking-widest text-[#f2d06b] font-semibold mt-1">Pronta</span>
+              </div>
+            </div>
+
+            <h2 id="shake-title" class="font-serif-title text-2xl sm:text-4xl font-bold text-[#123326] mb-3">
+              Pronti per la prossima estrazione?
+            </h2>
+            <p id="shake-subtitle" class="text-sm sm:text-base text-slate-600 max-w-md mb-8">
+              Clicca su <strong>Estrai Numero</strong> o premi <kbd class="px-2 py-0.5 rounded bg-slate-200 border border-slate-300 text-slate-800 font-mono text-xs">Spazio</kbd> / <kbd class="px-2 py-0.5 rounded bg-slate-200 border border-slate-300 text-slate-800 font-mono text-xs">Invio</kbd> per mescolare l'urna.
+            </p>
+
+            <button id="btn-draw" class="btn-gold rounded-2xl px-8 sm:px-10 py-4 text-lg sm:text-xl font-extrabold tracking-wide flex items-center gap-3 cursor-pointer">
+              🎲 <span>Estrai Numero</span>
+            </button>
+
+            <div id="all-done-banner" class="hidden mt-6 p-4 rounded-2xl bg-[#123326] text-[#f2d06b] font-semibold max-w-md">
+              🎉 Tutti i 90 numeri sono stati estratti! Buon Natale e clicca su "Ricomincia" per una nuova partita.
+            </div>
+          </div>
+
+          <!-- FASE 2 & 3: ESERCIZIO & SOLUZIONE -->
+          <div id="phase-exercise" class="hidden flex-1 flex flex-col justify-between animate-stage">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-300/80">
+              <span id="ex-category-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8f1d2c] text-[#fdfbf7] text-xs sm:text-sm font-bold uppercase tracking-wider">
+                Equivalenze
+              </span>
+              <div class="flex items-center gap-2">
+                <span id="ex-review-badge" class="hidden px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">
+                  Revisione
+                </span>
+                <span id="ex-order-badge" class="px-3.5 py-1.5 rounded-full bg-[#123326] text-[#f2d06b] text-xs sm:text-sm font-bold">
+                  Estrazione #1 di 90
+                </span>
+              </div>
+            </div>
+
+            <div class="my-6 sm:my-8 flex-1 flex flex-col justify-center">
+              <p class="text-xs uppercase tracking-widest text-slate-500 font-bold mb-2">Problema di Fisica</p>
+              <div id="ex-question" class="exercise-math text-xl sm:text-3xl font-semibold text-[#1f2937] leading-relaxed bg-white/85 rounded-2xl p-5 sm:p-8 border border-slate-200 shadow-inner"></div>
+
+              <!-- Box Soluzione -->
+              <div id="solution-box" class="hidden mt-5 pt-5 border-t-2 border-dashed border-[#d4af37]/70 animate-stage">
+                <div class="flex flex-col sm:flex-row items-center gap-5 sm:gap-7 bg-gradient-to-br from-[#123326]/5 to-[#d4af37]/12 rounded-2xl p-5 sm:p-6 border border-[#d4af37]/50">
+                  <div class="shrink-0 flex flex-col items-center">
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full ball-gold border-4 border-white flex flex-col items-center justify-center shadow-xl">
+                      <span class="text-[10px] uppercase tracking-wider font-bold text-[#5c3d08]">Numero</span>
+                      <span id="sol-number" class="text-4xl sm:text-5xl font-extrabold text-[#1f2937] leading-none">1</span>
+                    </div>
+                  </div>
+                  <div class="flex-1 text-center sm:text-left w-full overflow-x-auto">
+                    <p class="text-xs uppercase tracking-widest text-[#123326] font-extrabold mb-2">Soluzione sintetica</p>
+                    <div id="sol-text" class="solution-math text-lg sm:text-2xl font-medium text-[#1f2937] leading-relaxed"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-300/80 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-slate-500 hidden sm:flex items-center gap-1.5">
+                Tastiera: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 border border-slate-300 font-mono text-slate-700">Spazio</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-200 border border-slate-300 font-mono text-slate-700">Invio</kbd>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                <button id="btn-show-solution" class="btn-red rounded-xl px-6 sm:px-7 py-3.5 text-base sm:text-lg font-bold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+                  👀 <span>Mostra soluzione e numero</span>
+                </button>
+                <button id="btn-next-shake" class="hidden btn-gold rounded-xl px-6 sm:px-7 py-3.5 text-base sm:text-lg font-extrabold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+                  🎲 <span>Prossima Estrazione</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Riepilogo Distribuzione -->
+        <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/85">
+          <span class="font-semibold text-[#f2d06b]">Distribuzione 90 esercizi:</span>
+          <div class="flex flex-wrap gap-3">
+            <span>Equivalenze (1–27 &bull; 30%)</span>
+            <span>Densità (28–54 &bull; 30%)</span>
+            <span>Misure Ripetute (55–72 &bull; 20%)</span>
+            <span>Vettori (73–90 &bull; 20%)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabellone 1-90 -->
+      <aside id="board-panel" class="hidden xl:block xl:col-span-4 glass-panel rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#d4af37]/30">
+          <h2 class="font-serif-title text-lg font-bold text-[#f2d06b] flex items-center gap-2">
+            🔢 Tabellone 1–90
+          </h2>
+          <button id="btn-close-board-mobile" class="xl:hidden text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer">Chiudi</button>
+        </div>
+        <p class="text-[11px] text-emerald-100/75 mb-3">
+          I numeri si illuminano sul tabellone solo dopo aver cliccato su "Mostra soluzione e numero".
+        </p>
+        <div id="tombola-board" class="grid grid-cols-10 gap-1.5"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modale Cronologia -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[80vh] flex flex-col p-6 border-2 border-[#d4af37]/50 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/15">
+        <h3 class="font-serif-title text-2xl font-bold text-[#f2d06b]">📜 Cronologia Estrazioni</h3>
+        <button id="btn-close-history" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun numero ancora estratto.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Conferma Reset -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cream-card rounded-3xl max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-3">🎄</div>
+      <h3 class="font-serif-title text-2xl font-bold text-[#123326] mb-2">Ricominciare la Tombola?</h3>
+      <p class="text-sm text-slate-600 mb-6">
+        Tutti i numeri estratti e la cronologia verranno azzerati per iniziare una nuova partita da 1 a 90.
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="btn-reset-cancel" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm cursor-pointer">
+          Annulla
+        </button>
+        <button id="btn-reset-confirm" class="btn-red px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
+          Sì, Ricomincia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 90 ESERCIZI DI FISICA VERIFICATI (1–90)
+    // =========================================================================
+    const EXERCISES = [
+      // --- 1–27: EQUIVALENZE E UNITÀ DI MISURA (30%) ---
+      { n: 1, cat: "Equivalenze", q: String.raw`Converti $1000\text{ g}$ in $\text{kg}$.`, s: String.raw`$1000\text{ g} = 1000 : 1000 = 1\text{ kg}$` },
+      { n: 2, cat: "Equivalenze", q: String.raw`Converti $7{,}2\text{ km/h}$ in $\text{m/s}$.`, s: String.raw`$7{,}2 : 3{,}6 = 2\text{ m/s}$` },
+      { n: 3, cat: "Equivalenze", q: String.raw`Converti $300\text{ cm}$ in $\text{m}$.`, s: String.raw`$300 : 100 = 3\text{ m}$` },
+      { n: 4, cat: "Equivalenze", q: String.raw`Converti $4000\text{ mg}$ in $\text{g}$.`, s: String.raw`$4000 : 1000 = 4\text{ g}$` },
+      { n: 5, cat: "Equivalenze", q: String.raw`Converti $18\text{ km/h}$ in $\text{m/s}$.`, s: String.raw`$18 : 3{,}6 = 5\text{ m/s}$` },
+      { n: 6, cat: "Equivalenze", q: String.raw`Converti $6000\text{ mL}$ in $\text{L}$.`, s: String.raw`$6000 : 1000 = 6\text{ L}$` },
+      { n: 7, cat: "Equivalenze", q: String.raw`Converti $70\text{ mm}$ in $\text{cm}$.`, s: String.raw`$70 : 10 = 7\text{ cm}$` },
+      { n: 8, cat: "Equivalenze", q: String.raw`Converti $8\text{ dm}^3$ in $\text{L}$.`, s: String.raw`$1\text{ dm}^3 = 1\text{ L} \Rightarrow 8\text{ dm}^3 = 8\text{ L}$` },
+      { n: 9, cat: "Equivalenze", q: String.raw`Converti $2{,}5\text{ m/s}$ in $\text{km/h}$.`, s: String.raw`$2{,}5 \times 3{,}6 = 9\text{ km/h}$` },
+      { n: 10, cat: "Equivalenze", q: String.raw`Converti $36\text{ km/h}$ in $\text{m/s}$.`, s: String.raw`$36 : 3{,}6 = 10\text{ m/s}$` },
+      { n: 11, cat: "Equivalenze", q: String.raw`Converti $0{,}011\text{ m}^3$ in $\text{dm}^3$.`, s: String.raw`$0{,}011 \times 1000 = 11\text{ dm}^3$` },
+      { n: 12, cat: "Equivalenze", q: String.raw`Converti $0{,}2\text{ h}$ in $\text{min}$.`, s: String.raw`$0{,}2 \times 60 = 12\text{ min}$` },
+      { n: 13, cat: "Equivalenze", q: String.raw`Converti $0{,}13\text{ m}$ in $\text{cm}$.`, s: String.raw`$0{,}13 \times 100 = 13\text{ cm}$` },
+      { n: 14, cat: "Equivalenze", q: String.raw`Converti $0{,}014\text{ L}$ in $\text{mL}$.`, s: String.raw`$0{,}014 \times 1000 = 14\text{ mL}$` },
+      { n: 15, cat: "Equivalenze", q: String.raw`Converti $0{,}25\text{ h}$ in $\text{min}$.`, s: String.raw`$0{,}25 \times 60 = 15\text{ min}$` },
+      { n: 16, cat: "Equivalenze", q: String.raw`Converti $160\text{ mm}$ in $\text{cm}$.`, s: String.raw`$160 : 10 = 16\text{ cm}$` },
+      { n: 17, cat: "Equivalenze", q: String.raw`Converti $0{,}017\text{ km}$ in $\text{m}$.`, s: String.raw`$0{,}017 \times 1000 = 17\text{ m}$` },
+      { n: 18, cat: "Equivalenze", q: String.raw`Converti $5\text{ m/s}$ in $\text{km/h}$.`, s: String.raw`$5 \times 3{,}6 = 18\text{ km/h}$` },
+      { n: 19, cat: "Equivalenze", q: String.raw`Converti $1900\text{ cm}$ in $\text{m}$.`, s: String.raw`$1900 : 100 = 19\text{ m}$` },
+      { n: 20, cat: "Equivalenze", q: String.raw`Converti $72\text{ km/h}$ in $\text{m/s}$.`, s: String.raw`$72 : 3{,}6 = 20\text{ m/s}$` },
+      { n: 21, cat: "Equivalenze", q: String.raw`Converti $0{,}35\text{ min}$ in $\text{s}$.`, s: String.raw`$0{,}35 \times 60 = 21\text{ s}$` },
+      { n: 22, cat: "Equivalenze", q: String.raw`Converti $0{,}022\text{ kg}$ in $\text{g}$.`, s: String.raw`$0{,}022 \times 1000 = 22\text{ g}$` },
+      { n: 23, cat: "Equivalenze", q: String.raw`Converti $23\,000\text{ mg}$ in $\text{g}$.`, s: String.raw`$23\,000 : 1000 = 23\text{ g}$` },
+      { n: 24, cat: "Equivalenze", q: String.raw`Converti $0{,}4\text{ h}$ in $\text{min}$.`, s: String.raw`$0{,}4 \times 60 = 24\text{ min}$` },
+      { n: 25, cat: "Equivalenze", q: String.raw`Converti $90\text{ km/h}$ in $\text{m/s}$.`, s: String.raw`$90 : 3{,}6 = 25\text{ m/s}$` },
+      { n: 26, cat: "Equivalenze", q: String.raw`Converti $0{,}026\text{ m}^3$ in $\text{L}$.`, s: String.raw`$0{,}026\text{ m}^3 = 26\text{ dm}^3 = 26\text{ L}$` },
+      { n: 27, cat: "Equivalenze", q: String.raw`Converti $7{,}5\text{ m/s}$ in $\text{km/h}$.`, s: String.raw`$7{,}5 \times 3{,}6 = 27\text{ km/h}$` },
+
+      // --- 28–54: DENSITÀ CON EQUIVALENZE (30%) ---
+      { n: 28, cat: "Densità", q: String.raw`Un blocco ha massa $m = 0{,}056\text{ kg}$ e volume $V = 2\text{ cm}^3$. Calcola la densità in $\text{g/cm}^3$.`, s: String.raw`$m = 56\text{ g} \Rightarrow d = \frac{56}{2} = 28\text{ g/cm}^3$` },
+      { n: 29, cat: "Densità", q: String.raw`Un liquido ha densità $d = 0{,}5\text{ g/cm}^3$ e massa $m = 14{,}5\text{ g}$. Calcola il volume in $\text{mL}$.`, s: String.raw`$V = \frac{m}{d} = \frac{14{,}5}{0{,}5} = 29\text{ cm}^3 = 29\text{ mL}$` },
+      { n: 30, cat: "Densità", q: String.raw`Un olio ha densità $d = 1{,}5\text{ g/cm}^3$ e volume $V = 20\text{ mL}$. Calcola la massa in $\text{g}$.`, s: String.raw`$V = 20\text{ cm}^3 \Rightarrow m = 1{,}5 \cdot 20 = 30\text{ g}$` },
+      { n: 31, cat: "Densità", q: String.raw`Un oggetto ha massa $m = 310\text{ g}$ e densità $d = 10\text{ g/cm}^3$. Calcola il volume in $\text{cm}^3$.`, s: String.raw`$V = \frac{m}{d} = \frac{310}{10} = 31\text{ cm}^3$` },
+      { n: 32, cat: "Densità", q: String.raw`Un cubo di volume $V = 4\text{ L}$ ha densità $d = 8\text{ kg/dm}^3$. Calcola la massa in $\text{kg}$.`, s: String.raw`$V = 4\text{ dm}^3 \Rightarrow m = 8 \cdot 4 = 32\text{ kg}$` },
+      { n: 33, cat: "Densità", q: String.raw`Un campione di massa $m = 0{,}33\text{ kg}$ occupa $V = 10\text{ mL}$. Calcola la densità in $\text{g/cm}^3$.`, s: String.raw`$m = 330\text{ g},\; V = 10\text{ cm}^3 \Rightarrow d = \frac{330}{10} = 33\text{ g/cm}^3$` },
+      { n: 34, cat: "Densità", q: String.raw`Un pezzo metallico ha densità $d = 2\text{ g/cm}^3$ e volume $V = 17\text{ mL}$. Trova la massa in $\text{g}$.`, s: String.raw`$V = 17\text{ cm}^3 \Rightarrow m = 2 \cdot 17 = 34\text{ g}$` },
+      { n: 35, cat: "Densità", q: String.raw`Una sostanza ha massa $m = 70\text{ g}$ e densità $d = 2\text{ g/mL}$. Calcola il volume in $\text{cm}^3$.`, s: String.raw`$V = \frac{70}{2} = 35\text{ mL} = 35\text{ cm}^3$` },
+      { n: 36, cat: "Densità", q: String.raw`Un blocco ha massa $m = 0{,}18\text{ kg}$ e volume $V = 5\text{ cm}^3$. Calcola la densità in $\text{g/cm}^3$.`, s: String.raw`$m = 180\text{ g} \Rightarrow d = \frac{180}{5} = 36\text{ g/cm}^3$` },
+      { n: 37, cat: "Densità", q: String.raw`Un oggetto ha volume $V = 0{,}01\text{ L}$ e massa $m = 370\text{ g}$. Trova la densità in $\text{g/cm}^3$.`, s: String.raw`$V = 10\text{ cm}^3 \Rightarrow d = \frac{370}{10} = 37\text{ g/cm}^3$` },
+      { n: 38, cat: "Densità", q: String.raw`Un liquido di densità $d = 1{,}9\text{ kg/L}$ occupa $V = 20\text{ dm}^3$. Calcola la massa in $\text{kg}$.`, s: String.raw`$V = 20\text{ L} \Rightarrow m = 1{,}9 \cdot 20 = 38\text{ kg}$` },
+      { n: 39, cat: "Densità", q: String.raw`Un solido ha massa $m = 117\text{ g}$ e densità $d = 3\text{ g/cm}^3$. Calcola il volume in $\text{mL}$.`, s: String.raw`$V = \frac{117}{3} = 39\text{ cm}^3 = 39\text{ mL}$` },
+      { n: 40, cat: "Densità", q: String.raw`Un recipiente contiene $V = 0{,}05\text{ L}$ di liquido con $d = 0{,}8\text{ g/cm}^3$. Trova la massa in $\text{g}$.`, s: String.raw`$V = 50\text{ cm}^3 \Rightarrow m = 0{,}8 \cdot 50 = 40\text{ g}$` },
+      { n: 41, cat: "Densità", q: String.raw`Una sfera ha massa $m = 0{,}205\text{ kg}$ e densità $d = 5\text{ g/cm}^3$. Calcola il volume in $\text{cm}^3$.`, s: String.raw`$m = 205\text{ g} \Rightarrow V = \frac{205}{5} = 41\text{ cm}^3$` },
+      { n: 42, cat: "Densità", q: String.raw`Un blocco di volume $V = 6\text{ dm}^3$ ha densità $d = 7\text{ kg/L}$. Calcola la massa in $\text{kg}$.`, s: String.raw`$V = 6\text{ L} \Rightarrow m = 7 \cdot 6 = 42\text{ kg}$` },
+      { n: 43, cat: "Densità", q: String.raw`Un campione di massa $m = 86\text{ g}$ ha volume $V = 2\text{ mL}$. Calcola la densità in $\text{g/cm}^3$.`, s: String.raw`$V = 2\text{ cm}^3 \Rightarrow d = \frac{86}{2} = 43\text{ g/cm}^3$` },
+      { n: 44, cat: "Densità", q: String.raw`Un liquido con densità $d = 1{,}1\text{ g/cm}^3$ occupa $V = 40\text{ mL}$. Calcola la massa in $\text{g}$.`, s: String.raw`$m = 1{,}1 \cdot 40 = 44\text{ g}$` },
+      { n: 45, cat: "Densità", q: String.raw`Una massa $m = 0{,}09\text{ kg}$ ha densità $d = 2\text{ g/cm}^3$. Trova il volume in $\text{cm}^3$.`, s: String.raw`$m = 90\text{ g} \Rightarrow V = \frac{90}{2} = 45\text{ cm}^3$` },
+      { n: 46, cat: "Densità", q: String.raw`Un oggetto ha volume $V = 2\text{ L}$ e massa $m = 92\text{ kg}$. Calcola la densità in $\text{kg/dm}^3$.`, s: String.raw`$V = 2\text{ dm}^3 \Rightarrow d = \frac{92}{2} = 46\text{ kg/dm}^3$` },
+      { n: 47, cat: "Densità", q: String.raw`Un cubo di densità $d = 4{,}7\text{ g/cm}^3$ ha volume $V = 10\text{ mL}$. Trova la massa in $\text{g}$.`, s: String.raw`$m = 4{,}7 \cdot 10 = 47\text{ g}$` },
+      { n: 48, cat: "Densità", q: String.raw`Una barra ha massa $m = 0{,}192\text{ kg}$ e densità $d = 4\text{ g/cm}^3$. Trova il volume in $\text{cm}^3$.`, s: String.raw`$m = 192\text{ g} \Rightarrow V = \frac{192}{4} = 48\text{ cm}^3$` },
+      { n: 49, cat: "Densità", q: String.raw`Un blocco ha massa $m = 245\text{ g}$ e volume $V = 0{,}005\text{ L}$. Trova la densità in $\text{g/cm}^3$.`, s: String.raw`$V = 5\text{ cm}^3 \Rightarrow d = \frac{245}{5} = 49\text{ g/cm}^3$` },
+      { n: 50, cat: "Densità", q: String.raw`Un liquido di densità $d = 0{,}5\text{ g/mL}$ occupa $V = 0{,}1\text{ L}$. Calcola la massa in $\text{g}$.`, s: String.raw`$V = 100\text{ mL} \Rightarrow m = 0{,}5 \cdot 100 = 50\text{ g}$` },
+      { n: 51, cat: "Densità", q: String.raw`Un oggetto ha massa $m = 153\text{ g}$ e densità $d = 3\text{ g/cm}^3$. Calcola il volume in $\text{mL}$.`, s: String.raw`$V = \frac{153}{3} = 51\text{ cm}^3 = 51\text{ mL}$` },
+      { n: 52, cat: "Densità", q: String.raw`Un blocco di volume $V = 4\text{ dm}^3$ ha massa $m = 208\text{ kg}$. Calcola la densità in $\text{kg/L}$.`, s: String.raw`$V = 4\text{ L} \Rightarrow d = \frac{208}{4} = 52\text{ kg/L}$` },
+      { n: 53, cat: "Densità", q: String.raw`Una sostanza ha densità $d = 2{,}65\text{ g/cm}^3$ e volume $V = 20\text{ mL}$. Calcola la massa in $\text{g}$.`, s: String.raw`$m = 2{,}65 \cdot 20 = 53\text{ g}$` },
+      { n: 54, cat: "Densità", q: String.raw`Un solido ha massa $m = 0{,}27\text{ kg}$ e densità $d = 5\text{ g/cm}^3$. Trova il volume in $\text{cm}^3$.`, s: String.raw`$m = 270\text{ g} \Rightarrow V = \frac{270}{5} = 54\text{ cm}^3$` },
+
+      // --- 55–72: MISURE RIPETUTE (20%) ---
+      { n: 55, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{cm}$) delle misure: $52,\; 55,\; 58\text{ cm}$.`, s: String.raw`$\bar{x} = \frac{52+55+58}{3} = \frac{165}{3} = 55\text{ cm}$` },
+      { n: 56, cat: "Misure Ripetute", q: String.raw`Calcola l'errore di semidispersione $e_a$ (in $\text{g}$) delle misure: $100,\; 150,\; 212\text{ g}$.`, s: String.raw`$e_a = \frac{x_{\max}-x_{\min}}{2} = \frac{212-100}{2} = \frac{112}{2} = 56\text{ g}$` },
+      { n: 57, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{s}$) delle misure: $54,\; 56,\; 58,\; 60\text{ s}$.`, s: String.raw`$\bar{x} = \frac{54+56+58+60}{4} = \frac{228}{4} = 57\text{ s}$` },
+      { n: 58, cat: "Misure Ripetute", q: String.raw`Calcola l'errore percentuale $e_{\%}$ (in $\%$) per le misure: $42,\; 100,\; 158\text{ m}$.`, s: String.raw`$\bar{x}=100,\; e_a=\frac{158-42}{2}=58 \Rightarrow e_{\%}=\frac{58}{100}\cdot 100\% = 58\%$` },
+      { n: 59, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{m}$) delle misure: $57,\; 58,\; 59,\; 60,\; 61\text{ m}$.`, s: String.raw`$\bar{x} = \frac{57+58+59+60+61}{5} = \frac{295}{5} = 59\text{ m}$` },
+      { n: 60, cat: "Misure Ripetute", q: String.raw`Calcola l'errore di semidispersione $e_a$ (in $\text{cm}$) delle misure: $20,\; 80,\; 140\text{ cm}$.`, s: String.raw`$e_a = \frac{140-20}{2} = \frac{120}{2} = 60\text{ cm}$` },
+      { n: 61, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{g}$) delle misure: $58,\; 61,\; 64\text{ g}$.`, s: String.raw`$\bar{x} = \frac{58+61+64}{3} = \frac{183}{3} = 61\text{ g}$` },
+      { n: 62, cat: "Misure Ripetute", q: String.raw`Calcola l'errore percentuale $e_{\%}$ (in $\%$) per le misure: $19,\; 50,\; 81\text{ s}$.`, s: String.raw`$\bar{x}=50,\; e_a=\frac{81-19}{2}=31 \Rightarrow e_{\%}=\frac{31}{50}\cdot 100\% = 62\%$` },
+      { n: 63, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{s}$) delle misure: $60,\; 62,\; 64,\; 66\text{ s}$.`, s: String.raw`$\bar{x} = \frac{60+62+64+66}{4} = \frac{252}{4} = 63\text{ s}$` },
+      { n: 64, cat: "Misure Ripetute", q: String.raw`Calcola l'errore di semidispersione $e_a$ (in $\text{mL}$) delle misure: $12,\; 50,\; 140\text{ mL}$.`, s: String.raw`$e_a = \frac{140-12}{2} = \frac{128}{2} = 64\text{ mL}$` },
+      { n: 65, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{cm}$) delle misure: $60,\; 65,\; 70\text{ cm}$.`, s: String.raw`$\bar{x} = \frac{60+65+70}{3} = \frac{195}{3} = 65\text{ cm}$` },
+      { n: 66, cat: "Misure Ripetute", q: String.raw`Calcola l'errore percentuale $e_{\%}$ (in $\%$) per le misure: $17,\; 50,\; 83\text{ g}$.`, s: String.raw`$\bar{x}=50,\; e_a=\frac{83-17}{2}=33 \Rightarrow e_{\%}=\frac{33}{50}\cdot 100\% = 66\%$` },
+      { n: 67, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{m}$) delle misure: $65,\; 66,\; 67,\; 68,\; 69\text{ m}$.`, s: String.raw`$\bar{x} = \frac{65+66+67+68+69}{5} = \frac{335}{5} = 67\text{ m}$` },
+      { n: 68, cat: "Misure Ripetute", q: String.raw`Calcola l'errore di semidispersione $e_a$ (in $\text{m}$) delle misure: $14,\; 90,\; 150\text{ m}$.`, s: String.raw`$e_a = \frac{150-14}{2} = \frac{136}{2} = 68\text{ m}$` },
+      { n: 69, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{g}$) delle misure: $65,\; 68,\; 70,\; 73\text{ g}$.`, s: String.raw`$\bar{x} = \frac{65+68+70+73}{4} = \frac{276}{4} = 69\text{ g}$` },
+      { n: 70, cat: "Misure Ripetute", q: String.raw`Calcola l'errore percentuale $e_{\%}$ (in $\%$) per le misure: $30,\; 100,\; 170\text{ cm}$.`, s: String.raw`$\bar{x}=100,\; e_a=\frac{170-30}{2}=70 \Rightarrow e_{\%}=\frac{70}{100}\cdot 100\% = 70\%$` },
+      { n: 71, cat: "Misure Ripetute", q: String.raw`Calcola il valore medio $\bar{x}$ (in $\text{s}$) delle misure: $66,\; 71,\; 76\text{ s}$.`, s: String.raw`$\bar{x} = \frac{66+71+76}{3} = \frac{213}{3} = 71\text{ s}$` },
+      { n: 72, cat: "Misure Ripetute", q: String.raw`Calcola l'errore di semidispersione $e_a$ (in $\text{g}$) delle misure: $16,\; 80,\; 160\text{ g}$.`, s: String.raw`$e_a = \frac{160-16}{2} = \frac{144}{2} = 72\text{ g}$` },
+
+      // --- 73–90: CALCOLO VETTORIALE SEMPLICE (20%) ---
+      { n: 73, cat: "Vettori", q: String.raw`Due spostamenti concordi misurano $s_1 = 40\text{ m}$ e $s_2 = 33\text{ m}$. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`Concordi: $s = s_1 + s_2 = 40 + 33 = 73\text{ m}$` },
+      { n: 74, cat: "Vettori", q: String.raw`Un ragazzo cammina per $s_1 = 50\text{ m}$ verso Est e poi torna indietro di $s_2 = 24\text{ m}$ verso Ovest. Trova lo spazio percorso totale in $\text{m}$.`, s: String.raw`Spazio percorso: $s_{\text{tot}} = 50 + 24 = 74\text{ m}$` },
+      { n: 75, cat: "Vettori", q: String.raw`Due spostamenti perpendicolari misurano $s_1 = 45\text{ m}$ e $s_2 = 60\text{ m}$. Calcola il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`$s = \sqrt{45^2 + 60^2} = \sqrt{2025 + 3600} = \sqrt{5625} = 75\text{ m}$` },
+      { n: 76, cat: "Vettori", q: String.raw`Un ciclista percorre $s_1 = 100\text{ m}$ a Nord e poi $s_2 = 24\text{ m}$ a Sud. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`Opposti: $s = |100 - 24| = 76\text{ m}$` },
+      { n: 77, cat: "Vettori", q: String.raw`Due spostamenti concordi misurano $s_1 = 52\text{ m}$ e $s_2 = 25\text{ m}$. Calcola il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`$s = 52 + 25 = 77\text{ m}$` },
+      { n: 78, cat: "Vettori", q: String.raw`Due spostamenti perpendicolari misurano $s_1 = 30\text{ m}$ e $s_2 = 72\text{ m}$. Calcola il modulo dello spostamento finale in $\text{m}$.`, s: String.raw`$s = \sqrt{30^2 + 72^2} = \sqrt{900 + 5184} = \sqrt{6084} = 78\text{ m}$` },
+      { n: 79, cat: "Vettori", q: String.raw`Si percorrono $s_1 = 60\text{ m}$ verso Nord e poi $s_2 = 19\text{ m}$ verso Sud. Qual è lo spazio percorso totale in $\text{m}$?`, s: String.raw`Spazio percorso: $s_{\text{tot}} = 60 + 19 = 79\text{ m}$` },
+      { n: 80, cat: "Vettori", q: String.raw`Due spostamenti perpendicolari misurano $s_1 = 48\text{ m}$ e $s_2 = 64\text{ m}$. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`$s = \sqrt{48^2 + 64^2} = \sqrt{2304 + 4096} = \sqrt{6400} = 80\text{ m}$` },
+      { n: 81, cat: "Vettori", q: String.raw`Un'auto avanza di $s_1 = 120\text{ m}$ e poi arretra di $s_2 = 39\text{ m}$. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`Opposti: $s = |120 - 39| = 81\text{ m}$` },
+      { n: 82, cat: "Vettori", q: String.raw`Due spostamenti concordi misurano $s_1 = 47\text{ m}$ e $s_2 = 35\text{ m}$. Trova il modulo dello spostamento finale in $\text{m}$.`, s: String.raw`$s = 47 + 35 = 82\text{ m}$` },
+      { n: 83, cat: "Vettori", q: String.raw`Un escursionista percorre $s_1 = 55\text{ m}$ a Est e poi $s_2 = 28\text{ m}$ a Ovest. Trova lo spazio percorso totale in $\text{m}$.`, s: String.raw`Spazio percorso: $s_{\text{tot}} = 55 + 28 = 83\text{ m}$` },
+      { n: 84, cat: "Vettori", q: String.raw`Due spostamenti concordi misurano $s_1 = 62\text{ m}$ e $s_2 = 22\text{ m}$. Qual è il modulo dello spostamento totale in $\text{m}$?`, s: String.raw`$s = 62 + 22 = 84\text{ m}$` },
+      { n: 85, cat: "Vettori", q: String.raw`Due spostamenti perpendicolari misurano $s_1 = 40\text{ m}$ e $s_2 = 75\text{ m}$. Calcola il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`$s = \sqrt{40^2 + 75^2} = \sqrt{1600 + 5625} = \sqrt{7225} = 85\text{ m}$` },
+      { n: 86, cat: "Vettori", q: String.raw`Una barca avanza di $s_1 = 110\text{ m}$ e torna indietro di $s_2 = 24\text{ m}$. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`Opposti: $s = |110 - 24| = 86\text{ m}$` },
+      { n: 87, cat: "Vettori", q: String.raw`Due spostamenti concordi misurano $s_1 = 51\text{ m}$ e $s_2 = 36\text{ m}$. Trova il modulo dello spostamento finale in $\text{m}$.`, s: String.raw`$s = 51 + 36 = 87\text{ m}$` },
+      { n: 88, cat: "Vettori", q: String.raw`Una persona cammina di $s_1 = 48\text{ m}$ a Nord e poi di $s_2 = 40\text{ m}$ a Sud. Trova lo spazio percorso totale in $\text{m}$.`, s: String.raw`Spazio percorso: $s_{\text{tot}} = 48 + 40 = 88\text{ m}$` },
+      { n: 89, cat: "Vettori", q: String.raw`Un treno avanza di $s_1 = 130\text{ m}$ e arretra di $s_2 = 41\text{ m}$. Trova il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`Opposti: $s = |130 - 41| = 89\text{ m}$` },
+      { n: 90, cat: "Vettori", q: String.raw`Due spostamenti perpendicolari misurano $s_1 = 54\text{ m}$ e $s_2 = 72\text{ m}$. Calcola il modulo dello spostamento risultante in $\text{m}$.`, s: String.raw`$s = \sqrt{54^2 + 72^2} = \sqrt{2916 + 5184} = \sqrt{8100} = 90\text{ m}$` }
+    ];
+
+    // =========================================================================
+    // STATO E VARIABILI DOM
+    // =========================================================================
+    let remaining = [];
+    let drawnOrder = [];       // Popolato SOLO dopo aver premuto "Mostra soluzione e numero"
+    let currentExercise = null;
+    let pendingNumber = null;  // Numero estratto ma tenuto nascosto durante Shake / Esercizio
+    let isReviewMode = false;
+    let phase = 'shake';       // 'shake' | 'shaking' | 'exercise' | 'solution'
+    let snowEnabled = true;
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    const elPhaseShake = document.getElementById('phase-shake');
+    const elPhaseExercise = document.getElementById('phase-exercise');
+    const elShakeBall = document.getElementById('shake-ball');
+    const elShakeNumber = document.getElementById('shake-number');
+    const elShakeLabel = document.getElementById('shake-label');
+    const elShakeTitle = document.getElementById('shake-title');
+    const elShakeSubtitle = document.getElementById('shake-subtitle');
+    const elBtnDraw = document.getElementById('btn-draw');
+    const elAllDone = document.getElementById('all-done-banner');
+
+    const elExCatBadge = document.getElementById('ex-category-badge');
+    const elExOrderBadge = document.getElementById('ex-order-badge');
+    const elExReviewBadge = document.getElementById('ex-review-badge');
+    const elExQuestion = document.getElementById('ex-question');
+    const elSolBox = document.getElementById('solution-box');
+    const elSolNumber = document.getElementById('sol-number');
+    const elSolText = document.getElementById('sol-text');
+    const elBtnShowSol = document.getElementById('btn-show-solution');
+    const elBtnNextShake = document.getElementById('btn-next-shake');
+
+    const elCountDrawn = document.getElementById('count-drawn');
+    const elCountRemaining = document.getElementById('count-remaining');
+    const elBoard = document.getElementById('tombola-board');
+    const elBoardPanel = document.getElementById('board-panel');
+
+    const elHistoryModal = document.getElementById('history-modal');
+    const elHistoryList = document.getElementById('history-list');
+    const elResetModal = document.getElementById('reset-modal');
+    const elSoundIcon = document.getElementById('sound-icon');
+
+    function playTone(freq, duration, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function playRevealChime() {
+      if (!soundEnabled) return;
+      playTone(523.25, 0.25, 'triangle', 0.08);
+      setTimeout(() => playTone(659.25, 0.25, 'triangle', 0.08), 110);
+      setTimeout(() => playTone(783.99, 0.45, 'triangle', 0.1), 220);
+    }
+
+    function renderMath(el) {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function buildBoard() {
+      elBoard.innerHTML = '';
+      for (let i = 1; i <= 90; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `cell-${i}`;
+        btn.textContent = i;
+        btn.className = 'board-cell aspect-square rounded-lg text-xs sm:text-[13px] font-semibold border border-white/10 bg-white/5 text-emerald-100/45 flex items-center justify-center';
+        btn.addEventListener('click', () => {
+          if (drawnOrder.includes(i)) {
+            openExerciseByNumber(i, true);
+            if (window.innerWidth < 1280) elBoardPanel.classList.add('hidden');
+          }
+        });
+        elBoard.appendChild(btn);
+      }
+    }
+
+    function updateBoardAndCounters() {
+      elCountDrawn.textContent = drawnOrder.length;
+      elCountRemaining.textContent = 90 - drawnOrder.length;
+
+      for (let i = 1; i <= 90; i++) {
+        const cell = document.getElementById(`cell-${i}`);
+        if (!cell) continue;
+        cell.className = 'board-cell aspect-square rounded-lg text-xs sm:text-[13px] font-semibold border flex items-center justify-center';
+        if (drawnOrder.includes(i)) {
+          if (currentExercise && currentExercise.n === i && phase === 'solution') {
+            cell.classList.add('board-cell-current');
+          } else {
+            cell.classList.add('board-cell-drawn');
+          }
+          cell.title = `Rivedi esercizio #${i}`;
+        } else {
+          cell.classList.add('border-white/10', 'bg-white/5', 'text-emerald-100/45', 'cursor-default');
+          cell.title = '';
+        }
+      }
+    }
+
+    function updateHistoryList() {
+      if (drawnOrder.length === 0) {
+        elHistoryList.innerHTML = '<p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun numero ancora estratto.</p>';
+        return;
+      }
+      elHistoryList.innerHTML = '';
+      [...drawnOrder].reverse().forEach((num, idx) => {
+        const orderIndex = drawnOrder.length - idx;
+        const ex = EXERCISES.find(e => e.n === num);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left flex items-center gap-3 p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition cursor-pointer';
+        row.innerHTML = `
+          <div class="w-10 h-10 rounded-full ball-gold flex items-center justify-center text-[#1f2937] font-extrabold text-sm shrink-0">${num}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs text-[#f2d06b] font-bold">Estrazione #${orderIndex} &bull; ${ex.cat}</div>
+            <div class="text-xs text-emerald-100/80 truncate">Clicca per rivedere problema e soluzione</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          elHistoryModal.classList.add('hidden');
+          openExerciseByNumber(num, true);
+        });
+        elHistoryList.appendChild(row);
+      });
+    }
+
+    function initGame() {
+      remaining = EXERCISES.map(e => e.n);
+      drawnOrder = [];
+      currentExercise = null;
+      pendingNumber = null;
+      isReviewMode = false;
+      buildBoard();
+      showShakePhase();
+      updateBoardAndCounters();
+      updateHistoryList();
+    }
+
+    function showShakePhase() {
+      phase = 'shake';
+      isReviewMode = false;
+      elPhaseExercise.classList.add('hidden');
+      elPhaseShake.classList.remove('hidden');
+      elShakeBall.classList.remove('shaking');
+      elShakeNumber.textContent = '?';
+      elShakeLabel.textContent = 'Pronta';
+      elShakeTitle.textContent = remaining.length === 90
+        ? 'Pronti per la prima estrazione?'
+        : 'Pronti per la prossima estrazione?';
+
+      if (remaining.length === 0) {
+        elBtnDraw.classList.add('hidden');
+        elAllDone.classList.remove('hidden');
+        elShakeNumber.textContent = '90';
+        elShakeLabel.textContent = 'Finito!';
+        elShakeSubtitle.textContent = 'Hai estratto tutti i 90 numeri della Tombola della Fisica!';
+      } else {
+        elBtnDraw.classList.remove('hidden');
+        elBtnDraw.disabled = false;
+        elAllDone.classList.add('hidden');
+        elShakeSubtitle.innerHTML = 'Clicca su <strong>Estrai Numero</strong> o premi <kbd class="px-2 py-0.5 rounded bg-slate-200 border border-slate-300 text-slate-800 font-mono text-xs">Spazio</kbd> / <kbd class="px-2 py-0.5 rounded bg-slate-200 border border-slate-300 text-slate-800 font-mono text-xs">Invio</kbd> per mescolare l\'urna.';
+      }
+      updateBoardAndCounters();
+    }
+
+    function startShakeAndDraw() {
+      if (phase === 'shaking' || remaining.length === 0) return;
+      phase = 'shaking';
+      elBtnDraw.disabled = true;
+      elShakeBall.classList.add('shaking');
+      elShakeLabel.textContent = 'Estrazione...';
+      elShakeTitle.textContent = 'Estrazione in corso...';
+
+      const spinInterval = setInterval(() => {
+        const randIdx = Math.floor(Math.random() * remaining.length);
+        elShakeNumber.textContent = remaining[randIdx];
+        playTone(300 + Math.random() * 240, 0.04, 'sine', 0.03);
+      }, 65);
+
+      setTimeout(() => {
+        clearInterval(spinInterval);
+        elShakeBall.classList.remove('shaking');
+
+        // Estrazione casuale senza ripetizioni: resta in pendingNumber fino alla soluzione
+        const chosenIdx = Math.floor(Math.random() * remaining.length);
+        const chosenNum = remaining.splice(chosenIdx, 1)[0];
+        pendingNumber = chosenNum;
+        currentExercise = EXERCISES.find(e => e.n === chosenNum);
+
+        elShakeNumber.textContent = '!';
+        elShakeLabel.textContent = 'Estratto!';
+
+        // NON aggiorniamo ancora tabellone, contatori o cronologia!
+        showExercisePhase(currentExercise, drawnOrder.length + 1, false);
+      }, 1500);
+    }
+
+    function getCategoryColor(cat) {
+      if (cat === 'Equivalenze') return 'bg-[#123326]';
+      if (cat === 'Densità') return 'bg-[#8f1d2c]';
+      if (cat === 'Misure Ripetute') return 'bg-[#997316]';
+      return 'bg-[#312e81]';
+    }
+
+    function showExercisePhase(ex, orderNum, reviewMode) {
+      currentExercise = ex;
+      isReviewMode = reviewMode;
+      phase = 'exercise';
+
+      elPhaseShake.classList.add('hidden');
+      elPhaseExercise.classList.remove('hidden');
+      elPhaseExercise.classList.remove('animate-stage');
+      void elPhaseExercise.offsetWidth;
+      elPhaseExercise.classList.add('animate-stage');
+
+      elExCatBadge.textContent = ex.cat;
+      elExCatBadge.className = `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#fdfbf7] text-xs sm:text-sm font-bold uppercase tracking-wider ${getCategoryColor(ex.cat)}`;
+      elExOrderBadge.textContent = `Estrazione #${orderNum} di 90`;
+      elExReviewBadge.classList.toggle('hidden', !reviewMode);
+
+      elExQuestion.innerHTML = ex.q;
+      elSolNumber.textContent = ex.n;
+      elSolText.innerHTML = ex.s;
+
+      elSolBox.classList.add('hidden');
+      elBtnShowSol.classList.remove('hidden');
+      elBtnNextShake.classList.add('hidden');
+
+      renderMath(elExQuestion);
+      updateBoardAndCounters();
+    }
+
+    function revealSolution() {
+      if (phase !== 'exercise' || !currentExercise) return;
+      phase = 'solution';
+
+      // SOLO ORA il numero entra sul tabellone, nella cronologia e aggiorna i contatori
+      if (!isReviewMode && pendingNumber !== null && !drawnOrder.includes(pendingNumber)) {
+        drawnOrder.push(pendingNumber);
+        pendingNumber = null;
+        updateHistoryList();
+      }
+
+      elSolBox.classList.remove('hidden');
+      elSolBox.classList.remove('animate-stage');
+      void elSolBox.offsetWidth;
+      elSolBox.classList.add('animate-stage');
+
+      elBtnShowSol.classList.add('hidden');
+      elBtnNextShake.classList.remove('hidden');
+
+      renderMath(elSolText);
+      updateBoardAndCounters();
+      launchConfetti();
+      playRevealChime();
+    }
+
+    function openExerciseByNumber(num, reviewMode = true) {
+      const ex = EXERCISES.find(e => e.n === num);
+      if (!ex) return;
+      const orderNum = drawnOrder.indexOf(num) + 1;
+      showExercisePhase(ex, orderNum > 0 ? orderNum : drawnOrder.length, reviewMode);
+    }
+
+    // Event listeners
+    elBtnDraw.addEventListener('click', startShakeAndDraw);
+    elBtnShowSol.addEventListener('click', revealSolution);
+    elBtnNextShake.addEventListener('click', showShakePhase);
+
+    document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      elSoundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playTone(523.25, 0.12, 'sine', 0.06);
+    });
+
+    document.getElementById('btn-toggle-snow').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      document.getElementById('snow-canvas').style.display = snowEnabled ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-toggle-history').addEventListener('click', () => {
+      updateHistoryList();
+      elHistoryModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-history').addEventListener('click', () => elHistoryModal.classList.add('hidden'));
+    elHistoryModal.addEventListener('click', (e) => { if (e.target === elHistoryModal) elHistoryModal.classList.add('hidden'); });
+
+    document.getElementById('btn-toggle-board').addEventListener('click', () => {
+      elBoardPanel.classList.toggle('hidden');
+      if (!elBoardPanel.classList.contains('hidden')) elBoardPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    document.getElementById('btn-close-board-mobile').addEventListener('click', () => elBoardPanel.classList.add('hidden'));
+
+    document.getElementById('btn-reset-open').addEventListener('click', () => elResetModal.classList.remove('hidden'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => elResetModal.classList.add('hidden'));
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      elResetModal.classList.add('hidden');
+      initGame();
+    });
+    elResetModal.addEventListener('click', (e) => { if (e.target === elResetModal) elResetModal.classList.add('hidden'); });
+
+    window.addEventListener('keydown', (e) => {
+      if (!elHistoryModal.classList.contains('hidden') || !elResetModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          elHistoryModal.classList.add('hidden');
+          elResetModal.classList.add('hidden');
+        }
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'Enter') {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'BUTTON' && e.code === 'Enter') return;
+        e.preventDefault();
+        if (phase === 'shake') startShakeAndDraw();
+        else if (phase === 'exercise') revealSolution();
+        else if (phase === 'solution') showShakePhase();
+      }
+    });
+
+    // Neve animata
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const count = Math.min(75, Math.floor((snowCanvas.width * snowCanvas.height) / 19000));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.4 + 0.8,
+        speed: Math.random() * 0.75 + 0.25,
+        drift: Math.random() * 0.4 - 0.2,
+        opacity: Math.random() * 0.45 + 0.15
+      }));
+    }
+
+    function animateSnow() {
+      if (snowEnabled) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        for (const f of snowflakes) {
+          f.y += f.speed;
+          f.x += f.drift;
+          if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width) f.x = 0;
+          if (f.x < 0) f.x = snowCanvas.width;
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+          snowCtx.fill();
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    // Coriandoli
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function resizeConfetti() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      const colors = ['#f2d06b', '#d4af37', '#b91c2e', '#ffffff', '#34d399'];
+      const ox = window.innerWidth / 2;
+      const oy = window.innerHeight / 2;
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7 + 3;
+        confettiParticles.push({
+          x: ox, y: oy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= 0.016;
+        p.rot += p.vrot;
+        confCtx.save();
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate(p.rot);
+        confCtx.globalAlpha = Math.max(0, p.life);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confCtx.restore();
+      }
+      if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+      else confettiRunning = false;
+    }
+
+    window.addEventListener('resize', () => { resizeSnow(); resizeConfetti(); });
+    window.onload = function () {
+      resizeSnow();
+      resizeConfetti();
+      animateSnow();
+      initGame();
+    };
+  </script>
+</body>
+</html>

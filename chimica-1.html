@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombola Chimica di Natale — 12 Cartelle</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-pine: #0b241c;
+      --bg-pine-light: #12362a;
+      --burgundy: #7f1d1d;
+      --burgundy-light: #b91c1c;
+      --gold: #d4af37;
+      --gold-light: #f3d678;
+      --cream: #fdfbf7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #143f31 0%, #0b241c 55%, #061510 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 60; }
+
+    .glass-panel {
+      background: rgba(14, 44, 34, 0.80);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.30);
+    }
+
+    .cream-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #f6efe0 100%);
+      color: #1c1917;
+      border: 2px solid rgba(212, 175, 55, 0.65);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes urnShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, -6px) rotate(-7deg); }
+      30% { transform: translate(10px, 5px) rotate(7deg); }
+      45% { transform: translate(-8px, 4px) rotate(-5deg); }
+      60% { transform: translate(8px, -5px) rotate(6deg); }
+      75% { transform: translate(-5px, -3px) rotate(-3deg); }
+      90% { transform: translate(5px, 2px) rotate(3deg); }
+    }
+    .shaking { animation: urnShake 0.3s ease-in-out infinite; }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), 0 0 50px rgba(127, 29, 29, 0.25); }
+      50% { box-shadow: 0 0 38px rgba(243, 214, 120, 0.75), 0 0 75px rgba(185, 28, 28, 0.4); }
+    }
+    .ball-gold {
+      background: radial-gradient(circle at 30% 25%, #fff8dc 0%, #f3d678 35%, #d4af37 70%, #997316 100%);
+      animation: pulseGold 2.4s ease-in-out infinite;
+    }
+    .ball-red {
+      background: radial-gradient(circle at 30% 25%, #ff8b91 0%, #b91c1c 38%, #7f1d1d 75%, #450a0a 100%);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-stage { animation: fadeSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f3d678 0%, #d4af37 55%, #b3891c 100%);
+      color: #1a1205;
+      box-shadow: 0 10px 24px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-2px); }
+    .btn-gold:active { transform: translateY(1px); }
+
+    .btn-red {
+      background: linear-gradient(135deg, #c81e1e 0%, #7f1d1d 100%);
+      color: #fdfbf7;
+      box-shadow: 0 10px 24px rgba(127, 29, 29, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .btn-red:hover { filter: brightness(1.08); transform: translateY(-2px); }
+
+    /* Tavola Periodica - Griglia 18 colonne */
+    .pt-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .pt-grid {
+      display: grid;
+      grid-template-columns: repeat(18, minmax(48px, 1fr));
+      gap: 4px;
+      min-width: 920px;
+      position: relative;
+    }
+    .pt-cell {
+      aspect-ratio: 1 / 1.06;
+      border-radius: 7px;
+      border: 2px solid var(--c-color, rgba(255, 255, 255, 0.25));
+      background: var(--c-bg, rgba(255, 255, 255, 0.05));
+      color: rgba(253, 251, 247, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+      padding: 2px;
+      user-select: none;
+    }
+    .pt-cell .pt-z {
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 1;
+      position: absolute;
+      top: 3px;
+      left: 3.5px;
+      opacity: 0.85;
+    }
+    .pt-cell .pt-ctag {
+      font-size: 7.5px;
+      font-weight: 800;
+      line-height: 1;
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      color: var(--c-color);
+      opacity: 0.95;
+    }
+    .pt-cell .pt-sym {
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.05;
+      margin-top: 8px;
+    }
+    .pt-cell.pt-empty {
+      background: transparent;
+      border: none;
+      pointer-events: none;
+    }
+
+    /* Elemento estratto e posizionato */
+    .pt-cell.pt-drawn {
+      background: linear-gradient(135deg, #b91c1c 0%, #7f1d1d 100%);
+      color: #fef3c7;
+      border: 2px solid #f3d678;
+      box-shadow: 0 2px 10px rgba(185, 28, 28, 0.55);
+      cursor: pointer;
+    }
+    .pt-cell.pt-drawn .pt-z { color: #fde68a; opacity: 1; }
+    .pt-cell.pt-drawn .pt-ctag { color: #fff; opacity: 0.9; }
+    .pt-cell.pt-drawn:hover {
+      transform: scale(1.12);
+      z-index: 15;
+      box-shadow: 0 0 14px rgba(243, 214, 120, 0.95);
+    }
+
+    .pt-cell.pt-current {
+      background: linear-gradient(135deg, #f3d678 0%, #d4af37 100%);
+      color: #1c1917;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 18px rgba(243, 214, 120, 1);
+      transform: scale(1.1);
+      z-index: 18;
+      cursor: pointer;
+    }
+    .pt-cell.pt-current .pt-z,
+    .pt-cell.pt-current .pt-ctag { color: #451a03; opacity: 1; }
+
+    /* Highlight di una Cartella */
+    .pt-dimmed { opacity: 0.2 !important; filter: grayscale(0.45); }
+    .pt-highlighted {
+      transform: scale(1.06);
+      z-index: 12;
+      box-shadow: 0 0 14px var(--c-color), inset 0 0 8px rgba(255, 255, 255, 0.2);
+    }
+
+    .pt-placeholder-f {
+      border-radius: 7px;
+      border: 1px dashed rgba(212, 175, 55, 0.5);
+      background: rgba(212, 175, 55, 0.08);
+      color: #f3d678;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .f-row-label {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #f3d678;
+    }
+
+    /* Card Cartella nella legenda */
+    .cartella-card {
+      transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .cartella-card:hover {
+      transform: translateY(-2px);
+    }
+    .cartella-tombola {
+      border-color: #f3d678 !important;
+      box-shadow: 0 0 20px rgba(243, 214, 120, 0.65), inset 0 0 12px rgba(212, 175, 55, 0.22);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.25) 0%, rgba(127, 29, 29, 0.35) 100%) !important;
+    }
+
+    /* Quiz blur */
+    .quiz-blur {
+      filter: blur(11px);
+      user-select: none;
+      opacity: 0.7;
+    }
+
+    /* Toast Premio */
+    #prize-toast {
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+  </style>
+</head>
+<body class="relative antialiased">
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Premio Automatico -->
+  <div id="prize-toast" class="fixed top-5 left-1/2 -translate-x-1/2 -translate-y-32 opacity-0 z-50 pointer-events-none">
+    <div class="ball-gold text-[#1c1917] px-7 py-4 rounded-2xl border-2 border-white shadow-2xl flex items-center gap-3">
+      <span id="prize-toast-icon" class="text-3xl">🏆</span>
+      <div>
+        <div id="prize-toast-title" class="font-serif-title text-xl sm:text-2xl font-extrabold leading-tight">AMBO!</div>
+        <div id="prize-toast-sub" class="text-xs sm:text-sm font-bold text-[#4a3206]">Cartella 1 &bull; 2 elementi estratti</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative z-10 max-w-[1460px] mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col gap-5">
+    <!-- HEADER -->
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full ball-red flex items-center justify-center border-2 border-[#f3d678] shadow-lg text-xl shrink-0">
+          🧪
+        </div>
+        <div>
+          <h1 class="font-serif-title text-xl sm:text-2xl font-bold text-[#f3d678] leading-tight">
+            Tombola Chimica di Natale — 12 Cartelle
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-100/80 font-medium">
+            Tavola Periodica completa (118 elementi) &bull; Ambo, Terno, Quaterna, Cinquina e Tombola
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div class="bg-black/30 border border-[#d4af37]/40 rounded-xl px-3 py-1.5 flex items-center gap-2.5 text-xs sm:text-sm">
+          <span>Estratti: <strong id="count-drawn" class="text-[#f3d678]">0</strong> / 118</span>
+          <span class="text-white/30">|</span>
+          <span>Rimasti: <strong id="count-remaining" class="text-emerald-300">118</strong></span>
+        </div>
+
+        <label class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer select-none" title="Nasconde simbolo e nome finché non posizioni l'elemento sulla tavola">
+          <input id="toggle-quiz" type="checkbox" class="accent-[#d4af37] w-4 h-4 rounded cursor-pointer" />
+          <span>Modalità Quiz</span>
+        </label>
+
+        <button id="btn-toggle-sound" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Attiva/Disattiva audio">
+          <span id="sound-icon">🔇</span> <span class="hidden sm:inline">Audio</span>
+        </button>
+
+        <button id="btn-toggle-snow" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Attiva/Disattiva neve">
+          ❄️ <span class="hidden sm:inline">Neve</span>
+        </button>
+
+        <button id="btn-toggle-history" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          📜 <span class="hidden sm:inline">Cronologia</span>
+        </button>
+
+        <button id="btn-reset-open" class="px-3 py-2 rounded-xl bg-[#7f1d1d]/90 hover:bg-[#b91c1c] border border-[#f3d678]/45 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          🔄 <span class="hidden sm:inline">Ricomincia</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- STAGE: URNA / SCHEDA IDENTITA -->
+    <section class="cream-card rounded-3xl p-5 sm:p-8 min-h-[340px] flex flex-col justify-between relative overflow-hidden">
+      <div class="absolute top-2.5 left-3.5 text-[#7f1d1d]/20 text-xl select-none">✦</div>
+      <div class="absolute top-2.5 right-3.5 text-[#7f1d1d]/20 text-xl select-none">✦</div>
+
+      <!-- FASE 1: SHAKE -->
+      <div id="phase-shake" class="flex-1 flex flex-col items-center justify-center text-center py-4 animate-stage">
+        <span class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#0b241c] text-[#f3d678] text-xs font-bold uppercase tracking-wider mb-5">
+          ✨ Urna degli Elementi
+        </span>
+
+        <div class="relative mb-5">
+          <div id="shake-ball" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full ball-red border-4 border-[#f3d678] shadow-2xl flex flex-col items-center justify-center text-white select-none">
+            <span id="shake-symbol" class="text-4xl sm:text-5xl font-extrabold tracking-tight drop-shadow-md">?</span>
+            <span id="shake-label" class="text-[10px] uppercase tracking-widest text-[#f3d678] font-semibold mt-1">Pronta</span>
+          </div>
+        </div>
+
+        <h2 id="shake-title" class="font-serif-title text-2xl sm:text-3xl font-bold text-[#0b241c] mb-2">
+          Pronti per la prossima estrazione?
+        </h2>
+        <p id="shake-subtitle" class="text-sm text-stone-600 max-w-lg mb-6">
+          Premi <strong>Estrai elemento</strong> o <kbd class="px-2 py-0.5 rounded bg-stone-200 border border-stone-300 text-stone-800 font-mono text-xs">Spazio</kbd> / <kbd class="px-2 py-0.5 rounded bg-stone-200 border border-stone-300 text-stone-800 font-mono text-xs">Invio</kbd>. L'elemento si illuminerà sul tabellone solo dopo aver cliccato <em>"Metti sulla Tavola Periodica"</em>.
+        </p>
+
+        <button id="btn-draw" class="btn-gold rounded-2xl px-8 py-3.5 text-lg font-extrabold tracking-wide flex items-center gap-3 cursor-pointer">
+          🎲 <span>Estrai elemento</span>
+        </button>
+
+        <div id="all-done-banner" class="hidden mt-5 p-4 rounded-2xl bg-[#0b241c] text-[#f3d678] font-semibold max-w-md">
+          🎉 Tutti i 118 elementi sono stati estratti! Buon Natale e clicca su "Ricomincia" per una nuova partita.
+        </div>
+      </div>
+
+      <!-- FASE 2 & 3: CARTA D'IDENTITÀ -->
+      <div id="phase-card" class="hidden flex-1 flex flex-col justify-between animate-stage">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-300/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="el-category-badge" class="inline-flex items-center px-3 py-1 rounded-full bg-[#7f1d1d] text-white text-xs font-bold uppercase tracking-wider">
+              Categoria
+            </span>
+            <span id="el-cartella-badge" class="inline-flex items-center px-3 py-1 rounded-full bg-[#0b241c] text-[#f3d678] text-xs font-bold uppercase tracking-wider">
+              Cartella 1
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="el-review-badge" class="hidden px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">
+              Revisione
+            </span>
+            <span id="el-order-badge" class="px-3 py-1 rounded-full bg-stone-200 text-stone-800 text-xs font-bold">
+              Estrazione #1 di 118
+            </span>
+          </div>
+        </div>
+
+        <div class="my-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Hero Tile -->
+          <div class="lg:col-span-4 flex justify-center">
+            <div class="w-48 h-48 sm:w-56 sm:h-56 rounded-3xl border-4 border-[#d4af37] shadow-2xl flex flex-col items-center justify-between p-4 bg-gradient-to-br from-[#0b241c] to-[#174233] text-white relative">
+              <div class="w-full flex items-center justify-between text-sm font-bold text-[#f3d678]">
+                <span id="el-z-hero">Z = 1</span>
+                <span id="el-mass-hero">1,008 u</span>
+              </div>
+              <div class="text-center my-auto transition-all duration-300" id="el-identity-wrap">
+                <div id="el-symbol-hero" class="text-6xl sm:text-7xl font-extrabold tracking-tight text-white drop-shadow">H</div>
+                <div id="el-name-hero" class="font-serif-title text-xl sm:text-2xl font-bold text-[#f3d678] mt-1">Idrogeno</div>
+              </div>
+              <div id="el-state-hero" class="text-[11px] uppercase tracking-widest font-bold px-3 py-0.5 rounded-full bg-white/15 text-emerald-100">
+                Gassoso
+              </div>
+            </div>
+          </div>
+
+          <!-- Proprietà -->
+          <div class="lg:col-span-8 flex flex-col gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Numero Atomico (Z)</div>
+                <div id="el-z" class="text-xl font-extrabold text-[#0b241c]">1</div>
+              </div>
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Massa Atomica</div>
+                <div id="el-mass" class="text-xl font-extrabold text-[#0b241c]">1,008 u</div>
+              </div>
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Stato (25 °C)</div>
+                <div id="el-state" class="text-lg font-extrabold text-[#0b241c]">Gassoso</div>
+              </div>
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Periodo &bull; Gruppo</div>
+                <div id="el-pg" class="text-lg font-extrabold text-[#0b241c]">P1 &bull; G1</div>
+              </div>
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Elettronegatività</div>
+                <div id="el-en" class="text-lg font-extrabold text-[#0b241c]">2,20</div>
+              </div>
+              <div class="bg-white/90 border border-stone-200 rounded-xl p-3 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Configurazione</div>
+                <div id="el-config" class="text-sm sm:text-base font-bold text-[#0b241c] break-words">1s¹</div>
+              </div>
+            </div>
+
+            <div class="bg-[#0b241c]/5 border border-[#d4af37]/45 rounded-xl p-3.5 text-sm sm:text-base text-stone-800 flex items-start gap-2.5">
+              <span class="text-lg shrink-0">💡</span>
+              <span id="el-fact" class="font-medium leading-snug">L'elemento più leggero e abbondante dell'universo.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-stone-300/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-stone-500 hidden sm:block">
+            Tastiera: <kbd class="px-1.5 py-0.5 rounded bg-stone-200 border border-stone-300 font-mono text-stone-700">Spazio</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-stone-200 border border-stone-300 font-mono text-stone-700">Invio</kbd> per avanzare
+          </div>
+          <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+            <button id="btn-place" class="btn-red rounded-xl px-6 sm:px-7 py-3 text-base font-bold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+              ✨ <span>Metti sulla Tavola Periodica</span>
+            </button>
+            <button id="btn-next" class="hidden btn-gold rounded-xl px-6 sm:px-7 py-3 text-base font-extrabold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+              🎲 <span>Prossima estrazione</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAVOLA PERIODICA (18x7 + f-block) -->
+    <section class="glass-panel rounded-3xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#d4af37]/30">
+        <div>
+          <h2 class="font-serif-title text-xl font-bold text-[#f3d678]">Tabellone — Tavola Periodica</h2>
+          <p class="text-xs text-emerald-100/75">Ogni elemento mostra il suo riquadro colorato di appartenenza (C1–C12). Clicca su un elemento estratto per rivederlo.</p>
+        </div>
+        <button id="btn-clear-highlight" class="hidden text-xs px-3 py-1.5 rounded-lg bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#f3d678] font-bold hover:bg-[#d4af37]/30 cursor-pointer">
+          Mostra tutte le cartelle
+        </button>
+      </div>
+
+      <div class="pt-scroll">
+        <div id="periodic-board" class="pt-grid"></div>
+      </div>
+    </section>
+
+    <!-- RIEPILOGO 12 CARTELLE -->
+    <section class="glass-panel rounded-3xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#d4af37]/30">
+        <h2 class="font-serif-title text-xl font-bold text-[#f3d678]">Legenda &amp; Avanzamento 12 Cartelle</h2>
+        <p class="text-xs text-emerald-100/75">Passa il mouse o clicca su una cartella per evidenziarne gli elementi sulla Tavola Periodica.</p>
+      </div>
+      <div id="cartelle-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+    </section>
+  </div>
+
+  <!-- Modale Cronologia -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[80vh] flex flex-col p-6 border-2 border-[#d4af37]/50 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/15">
+        <h3 class="font-serif-title text-2xl font-bold text-[#f3d678]">📜 Cronologia Estrazioni</h3>
+        <button id="btn-close-history" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun elemento ancora posizionato.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Reset -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cream-card rounded-3xl max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-3">🎄</div>
+      <h3 class="font-serif-title text-2xl font-bold text-[#0b241c] mb-2">Ricominciare la Tombola?</h3>
+      <p class="text-sm text-stone-600 mb-6">
+        Tutti i 118 elementi estratti, la cronologia e i premi delle 12 cartelle verranno azzerati.
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="btn-reset-cancel" class="px-5 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold text-sm cursor-pointer">Annulla</button>
+        <button id="btn-reset-confirm" class="btn-red px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer">Sì, Ricomincia</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PALETTE 12 CARTELLE (distintiva, armoniosa e natalizia/gioiello)
+    // =========================================================================
+    const CARTELLA_COLORS = {
+      1:  { border: '#f87171', bg: 'rgba(248,113,113,0.12)' }, // Rosso corallo
+      2:  { border: '#fb923c', bg: 'rgba(251,146,60,0.12)' },  // Arancio ambra
+      3:  { border: '#facc15', bg: 'rgba(250,204,21,0.11)' },  // Oro giallo
+      4:  { border: '#a3e635', bg: 'rgba(163,230,53,0.11)' },  // Verde lime
+      5:  { border: '#34d399', bg: 'rgba(52,211,153,0.12)' },  // Smeraldo
+      6:  { border: '#2dd4bf', bg: 'rgba(45,212,191,0.12)' },  // Turchese
+      7:  { border: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },  // Azzurro cielo
+      8:  { border: '#818cf8', bg: 'rgba(129,140,248,0.13)' }, // Indaco
+      9:  { border: '#c084fc', bg: 'rgba(192,132,252,0.13)' }, // Viola
+      10: { border: '#f472b6', bg: 'rgba(244,114,182,0.12)' }, // Rosa rubino
+      11: { border: '#e879f9', bg: 'rgba(232,121,249,0.12)' }, // Fucsia
+      12: { border: '#d4af37', bg: 'rgba(212,175,55,0.14)' }   // Oro antico
+    };
+
+    // Mappa esatta delle 12 cartelle (10×10 + 9×2 = 118 elementi)
+    const CARTELLA_SETS = {
+      1:  [1, 2, 3, 4, 11, 12, 19, 20, 37, 38],
+      2:  [55, 56, 87, 88, 21, 22, 23, 24, 25, 26],
+      3:  [27, 28, 29, 30, 39, 40, 41, 42, 43, 44],
+      4:  [45, 46, 47, 48, 72, 73, 74, 75, 76, 77],
+      5:  [78, 79, 80, 104, 105, 106, 107, 108, 109, 110],
+      6:  [111, 112, 5, 6, 7, 8, 9, 10, 13, 14],
+      7:  [15, 16, 17, 18, 31, 32, 33, 34, 35, 36],
+      8:  [49, 50, 51, 52, 53, 54, 81, 82, 83, 84],
+      9:  [85, 86, 113, 114, 115, 116, 117, 118, 57, 58],
+      10: [59, 60, 61, 62, 63, 64, 65, 66, 67, 68],
+      11: [69, 70, 71, 89, 90, 91, 92, 93, 94],
+      12: [95, 96, 97, 98, 99, 100, 101, 102, 103]
+    };
+
+    const Z_TO_CARTELLA = {};
+    for (const [c, list] of Object.entries(CARTELLA_SETS)) {
+      list.forEach(z => { Z_TO_CARTELLA[z] = Number(c); });
+    }
+
+    // =========================================================================
+    // DATABASE COMPLETO 118 ELEMENTI
+    // [z, symbol, name, mass, period, group (0 for f-block), state, category, en, config, fact]
+    // =========================================================================
+    const ELEMENTS_RAW = [
+      [1,"H","Idrogeno","1,008 u",1,1,"Gassoso","Non metalli reattivi","2,20","1s¹","L'elemento più leggero e abbondante dell'universo."],
+      [2,"He","Elio","4,0026 u",1,18,"Gassoso","Gas nobili","—","1s²","Scoperto nel Sole prima che sulla Terra, fa galleggiare i palloncini."],
+      [3,"Li","Litio","6,94 u",2,1,"Solido","Metalli alcalini","0,98","[He] 2s¹","Il metallo più leggero, cuore delle batterie ricaricabili."],
+      [4,"Be","Berillio","9,0122 u",2,2,"Solido","Metalli alcalino-terrosi","1,57","[He] 2s²","Rende lo smeraldo verde insieme al cromo."],
+      [5,"B","Boro","10,81 u",2,13,"Solido","Metalloidi","2,04","[He] 2s² 2p¹","Essenziale per il vetro resistente al calore (Pyrex)."],
+      [6,"C","Carbonio","12,011 u",2,14,"Solido","Non metalli reattivi","2,55","[He] 2s² 2p²","Alla base della chimica organica: forma grafite e diamante."],
+      [7,"N","Azoto","14,007 u",2,15,"Gassoso","Non metalli reattivi","3,04","[He] 2s² 2p³","Costituisce circa il 78% dell'atmosfera terrestre."],
+      [8,"O","Ossigeno","15,999 u",2,16,"Gassoso","Non metalli reattivi","3,44","[He] 2s² 2p⁴","Indispensabile per la respirazione e le combustioni."],
+      [9,"F","Fluoro","18,998 u",2,17,"Gassoso","Alogeni","3,98","[He] 2s² 2p⁵","L'elemento più elettronegativo e reattivo della tavola."],
+      [10,"Ne","Neon","20,180 u",2,18,"Gassoso","Gas nobili","—","[He] 2s² 2p⁶","Produce la celebre luce rosso-arancio delle insegne luminose."],
+      [11,"Na","Sodio","22,990 u",3,1,"Solido","Metalli alcalini","0,93","[Ne] 3s¹","Reagisce con l'acqua e forma il sale da cucina con il cloro."],
+      [12,"Mg","Magnesio","24,305 u",3,2,"Solido","Metalli alcalino-terrosi","1,31","[Ne] 3s²","Al centro della molecola di clorofilla nelle piante."],
+      [13,"Al","Alluminio","26,982 u",3,13,"Solido","Post-transizione","1,61","[Ne] 3s² 3p¹","Il metallo più abbondante nella crosta terrestre."],
+      [14,"Si","Silicio","28,085 u",3,14,"Solido","Metalloidi","1,90","[Ne] 3s² 3p²","Fondamentale per microchip, computer e pannelli solari."],
+      [15,"P","Fosforo","30,974 u",3,15,"Solido","Non metalli reattivi","2,19","[Ne] 3s² 3p³","Il suo nome significa 'portatore di luce'; presente nel DNA."],
+      [16,"S","Zolfo","32,06 u",3,16,"Solido","Non metalli reattivi","2,58","[Ne] 3s² 3p⁴","Tipico delle zone vulcaniche, forma cristalli gialli."],
+      [17,"Cl","Cloro","35,45 u",3,17,"Gassoso","Alogeni","3,16","[Ne] 3s² 3p⁵","Usato per disinfettare l'acqua potabile e delle piscine."],
+      [18,"Ar","Argon","39,948 u",3,18,"Gassoso","Gas nobili","—","[Ne] 3s² 3p⁶","Il gas nobile più abbondante nell'aria (circa 0,93%)."],
+      [19,"K","Potassio","39,098 u",4,1,"Solido","Metalli alcalini","0,82","[Ar] 4s¹","Essenziale per il sistema nervoso e presente nelle banane."],
+      [20,"Ca","Calcio","40,078 u",4,2,"Solido","Metalli alcalino-terrosi","1,00","[Ar] 4s²","Costituente principale di ossa, denti e marmo."],
+      [21,"Sc","Scandio","44,956 u",4,3,"Solido","Metalli di transizione","1,36","[Ar] 3d¹ 4s²","Usato in leghe ultraleggere per l'industria aerospaziale."],
+      [22,"Ti","Titanio","47,867 u",4,4,"Solido","Metalli di transizione","1,54","[Ar] 3d² 4s²","Forte come l'acciaio ma leggero, biocompatibile per protesi."],
+      [23,"V","Vanadio","50,942 u",4,5,"Solido","Metalli di transizione","1,63","[Ar] 3d³ 4s²","Rende l'acciaio molto resistente agli urti e alla fatica."],
+      [24,"Cr","Cromo","51,996 u",4,6,"Solido","Metalli di transizione","1,66","[Ar] 3d⁵ 4s¹","Dona la tipica lucentezza anticorrosione alle cromature."],
+      [25,"Mn","Manganese","54,938 u",4,7,"Solido","Metalli di transizione","1,55","[Ar] 3d⁵ 4s²","Indispensabile nella produzione degli acciai duri."],
+      [26,"Fe","Ferro","55,845 u",4,8,"Solido","Metalli di transizione","1,83","[Ar] 3d⁶ 4s²","Forma il nucleo terrestre e trasporta ossigeno nell'emoglobina."],
+      [27,"Co","Cobalto","58,933 u",4,9,"Solido","Metalli di transizione","1,88","[Ar] 3d⁷ 4s²","Celebre per il colore blu intenso dei vetri e dei pigmenti."],
+      [28,"Ni","Nichel","58,693 u",4,10,"Solido","Metalli di transizione","1,91","[Ar] 3d⁸ 4s²","Usato nelle monete da 1 e 2 euro e nell'acciaio inox."],
+      [29,"Cu","Rame","63,546 u",4,11,"Solido","Metalli di transizione","1,90","[Ar] 3d¹⁰ 4s¹","Eccellente conduttore elettrico dal tipico colore rossastro."],
+      [30,"Zn","Zinco","65,38 u",4,12,"Solido","Metalli di transizione","1,65","[Ar] 3d¹⁰ 4s²","Protegge il ferro dalla ruggine tramite la zincatura."],
+      [31,"Ga","Gallio","69,723 u",4,13,"Solido","Post-transizione","1,81","[Ar] 3d¹⁰ 4s² 4p¹","Si scioglie nel palmo della mano (fonde a 29,8 °C)."],
+      [32,"Ge","Germanio","72,630 u",4,14,"Solido","Metalloidi","2,01","[Ar] 3d¹⁰ 4s² 4p²","Usato nei primi transistor e nelle fibre ottiche."],
+      [33,"As","Arsenico","74,922 u",4,15,"Solido","Metalloidi","2,18","[Ar] 3d¹⁰ 4s² 4p³","Storicamente famoso come veleno, oggi usato nei semiconduttori."],
+      [34,"Se","Selenio","78,971 u",4,16,"Solido","Non metalli reattivi","2,55","[Ar] 3d¹⁰ 4s² 4p⁴","Conduce meglio l'elettricità quando è esposto alla luce."],
+      [35,"Br","Bromo","79,904 u",4,17,"Liquido","Alogeni","2,96","[Ar] 3d¹⁰ 4s² 4p⁵","L'unico non metallo liquido a temperatura ambiente."],
+      [36,"Kr","Kripton","83,798 u",4,18,"Gassoso","Gas nobili","3,00","[Ar] 3d¹⁰ 4s² 4p⁶","Il suo nome deriva dal greco 'nascosto'."],
+      [37,"Rb","Rubidio","85,468 u",5,1,"Solido","Metalli alcalini","0,82","[Kr] 5s¹","Usato negli orologi atomici ad altissima precisione."],
+      [38,"Sr","Stronzio","87,62 u",5,2,"Solido","Metalli alcalino-terrosi","0,95","[Kr] 5s²","Dona il colore rosso brillante ai fuochi d'artificio."],
+      [39,"Y","Ittrio","88,906 u",5,3,"Solido","Metalli di transizione","1,22","[Kr] 4d¹ 5s²","Impiegato nei LED e nei superconduttori."],
+      [40,"Zr","Zirconio","91,224 u",5,4,"Solido","Metalli di transizione","1,33","[Kr] 4d² 5s²","I suoi ossidi formano gemme sintetiche simili al diamante."],
+      [41,"Nb","Niobio","92,906 u",5,5,"Solido","Metalli di transizione","1,6","[Kr] 4d⁴ 5s¹","Usato nei magneti superconduttori degli scanner MRI."],
+      [42,"Mo","Molibdeno","95,95 u",5,6,"Solido","Metalli di transizione","2,16","[Kr] 4d⁵ 5s¹","Altissimo punto di fusione, vitale per gli enzimi delle piante."],
+      [43,"Tc","Tecnezio","[98] u",5,7,"Solido","Metalli di transizione","1,9","[Kr] 4d⁵ 5s²","Il primo elemento artificiale creato dall'uomo (Perrier e Segrè)."],
+      [44,"Ru","Rutenio","101,07 u",5,8,"Solido","Metalli di transizione","2,2","[Kr] 4d⁷ 5s¹","Metallo raro del gruppo del platino, ottimo catalizzatore."],
+      [45,"Rh","Rodio","102,91 u",5,9,"Solido","Metalli di transizione","2,28","[Kr] 4d⁸ 5s¹","Preziosissimo, usato nei convertitori catalitici delle auto."],
+      [46,"Pd","Palladio","106,42 u",5,10,"Solido","Metalli di transizione","2,20","[Kr] 4d¹⁰","Può assorbire enormi quantità di gas idrogeno."],
+      [47,"Ag","Argento","107,87 u",5,11,"Solido","Metalli di transizione","1,93","[Kr] 4d¹⁰ 5s¹","Il miglior conduttore elettrico e termico tra i metalli."],
+      [48,"Cd","Cadmio","112,41 u",5,12,"Solido","Metalli di transizione","1,69","[Kr] 4d¹⁰ 5s²","Storicamente usato in pigmenti gialli e vecchie batterie."],
+      [49,"In","Indio","114,82 u",5,13,"Solido","Post-transizione","1,78","[Kr] 4d¹⁰ 5s² 5p¹","Essenziale per gli schermi touch di smartphone e tablet."],
+      [50,"Sn","Stagno","118,71 u",5,14,"Solido","Post-transizione","1,96","[Kr] 4d¹⁰ 5s² 5p²","In lega con il rame forma il bronzo."],
+      [51,"Sb","Antimonio","121,76 u",5,15,"Solido","Metalloidi","2,05","[Kr] 4d¹⁰ 5s² 5p³","Usato nell'antico Egitto come cosmetico scuro (kohl)."],
+      [52,"Te","Tellurio","127,60 u",5,16,"Solido","Metalloidi","2,1","[Kr] 4d¹⁰ 5s² 5p⁴","Il suo nome deriva dal latino 'tellus' (Terra)."],
+      [53,"I","Iodio","126,90 u",5,17,"Solido","Alogeni","2,66","[Kr] 4d¹⁰ 5s² 5p⁵","Sublima formando vapori viola; fondamentale per la tiroide."],
+      [54,"Xe","Xeno","131,29 u",5,18,"Gassoso","Gas nobili","2,60","[Kr] 4d¹⁰ 5s² 5p⁶","Impiegato nei flash fotografici e nei fari allo xeno."],
+      [55,"Cs","Cesio","132,91 u",6,1,"Solido","Metalli alcalini","0,79","[Xe] 6s¹","Definisce la durata del secondo nel Sistema Internazionale."],
+      [56,"Ba","Bario","137,33 u",6,2,"Solido","Metalli alcalino-terrosi","0,89","[Xe] 6s²","Produce il colore verde brillante nei fuochi d'artificio."],
+      [57,"La","Lantanio","138,91 u",6,0,"Solido","Lantanidi","1,10","[Xe] 5d¹ 6s²","Dà il nome alla serie dei lantanidi; usato nelle lenti ottiche."],
+      [58,"Ce","Cerio","140,12 u",6,0,"Solido","Lantanidi","1,12","[Xe] 4f¹ 5d¹ 6s²","Usato nelle pietrine focaie degli accendini."],
+      [59,"Pr","Praseodimio","140,91 u",6,0,"Solido","Lantanidi","1,13","[Xe] 4f³ 6s²","Protegge gli occhi nei vetri per soffiatori."],
+      [60,"Nd","Neodimio","144,24 u",6,0,"Solido","Lantanidi","1,14","[Xe] 4f⁴ 6s²","Forma i magneti permanenti più potenti al mondo."],
+      [61,"Pm","Promezio","[145] u",6,0,"Solido","Lantanidi","—","[Xe] 4f⁵ 6s²","L'unico lantanide esclusivamente radioattivo e sintetico."],
+      [62,"Sm","Samario","150,36 u",6,0,"Solido","Lantanidi","1,17","[Xe] 4f⁶ 6s²","Usato in magneti resistenti alle alte temperature."],
+      [63,"Eu","Europio","151,96 u",6,0,"Solido","Lantanidi","—","[Xe] 4f⁷ 6s²","Rende fluorescenti i dettagli anticontraffazione dell'euro."],
+      [64,"Gd","Gadolinio","157,25 u",6,0,"Solido","Lantanidi","1,20","[Xe] 4f⁷ 5d¹ 6s²","Usato come mezzo di contrasto nelle risonanze magnetiche."],
+      [65,"Tb","Terbio","158,93 u",6,0,"Solido","Lantanidi","—","[Xe] 4f⁹ 6s²","Produce luce verde fluorescente in schermi e lampade."],
+      [66,"Dy","Disprosio","162,50 u",6,0,"Solido","Lantanidi","1,22","[Xe] 4f¹⁰ 6s²","Il nome significa 'difficile da ottenere'."],
+      [67,"Ho","Olmio","164,93 u",6,0,"Solido","Lantanidi","1,23","[Xe] 4f¹¹ 6s²","Ha il momento magnetico più alto tra gli elementi naturali."],
+      [68,"Er","Erbio","167,26 u",6,0,"Solido","Lantanidi","1,24","[Xe] 4f¹² 6s²","Dona una tinta rosa al vetro e amplifica le fibre ottiche."],
+      [69,"Tm","Tulio","168,93 u",6,0,"Solido","Lantanidi","1,25","[Xe] 4f¹³ 6s²","Usato in dispositivi portatili per raggi X."],
+      [70,"Yb","Itterbio","173,05 u",6,0,"Solido","Lantanidi","—","[Xe] 4f¹⁴ 6s²","Uno dei quattro elementi intitolati al villaggio di Ytterby."],
+      [71,"Lu","Lutezio","174,97 u",6,0,"Solido","Lantanidi","1,27","[Xe] 4f¹⁴ 5d¹ 6s²","L'ultimo e più denso dei lantanidi."],
+      [72,"Hf","Afnio","178,49 u",6,4,"Solido","Metalli di transizione","1,3","[Xe] 4f¹⁴ 5d² 6s²","Ottimo assorbitore di neutroni nei reattori nucleari."],
+      [73,"Ta","Tantalio","180,95 u",6,5,"Solido","Metalli di transizione","1,5","[Xe] 4f¹⁴ 5d³ 6s²","Estremamente resistente alla corrosione, usato nei condensatori."],
+      [74,"W","Tungsteno","183,84 u",6,6,"Solido","Metalli di transizione","2,36","[Xe] 4f¹⁴ 5d⁴ 6s²","Punto di fusione più alto tra i metalli (3422 °C)."],
+      [75,"Re","Renio","186,21 u",6,7,"Solido","Metalli di transizione","1,9","[Xe] 4f¹⁴ 5d⁵ 6s²","Rarissimo, impiegato nelle turbine dei motori a reazione."],
+      [76,"Os","Osmio","190,23 u",6,8,"Solido","Metalli di transizione","2,2","[Xe] 4f¹⁴ 5d⁶ 6s²","L'elemento naturale con la densità più elevata."],
+      [77,"Ir","Iridio","192,22 u",6,9,"Solido","Metalli di transizione","2,20","[Xe] 4f¹⁴ 5d⁷ 6s²","Il suo strato testimonia l'asteroide che estinse i dinosauri."],
+      [78,"Pt","Platino","195,08 u",6,10,"Solido","Metalli di transizione","2,28","[Xe] 4f¹⁴ 5d⁹ 6s¹","Metallo nobile prezioso, ottimo catalizzatore chimico."],
+      [79,"Au","Oro","196,97 u",6,11,"Solido","Metalli di transizione","2,54","[Xe] 4f¹⁴ 5d¹⁰ 6s¹","Non si ossida mai ed è estremamente malleabile."],
+      [80,"Hg","Mercurio","200,59 u",6,12,"Liquido","Metalli di transizione","2,00","[Xe] 4f¹⁴ 5d¹⁰ 6s²","L'unico metallo liquido a temperatura ambiente."],
+      [81,"Tl","Tallio","204,38 u",6,13,"Solido","Post-transizione","1,62","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹","Scoperto tramite una riga verde brillante nello spettro."],
+      [82,"Pb","Piombo","207,2 u",6,14,"Solido","Post-transizione","2,33","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²","Molto denso e tenero, scherma le radiazioni ionizzanti."],
+      [83,"Bi","Bismuto","208,98 u",6,15,"Solido","Post-transizione","2,02","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³","Forma spettacolari cristalli a gradini iridescenti."],
+      [84,"Po","Polonio","[209] u",6,16,"Solido","Post-transizione","2,0","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴","Scoperto da Marie e Pierre Curie e dedicato alla Polonia."],
+      [85,"At","Astato","[210] u",6,17,"Solido","Alogeni","2,2","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵","L'elemento naturale più raro sulla crosta terrestre."],
+      [86,"Rn","Radon","[222] u",6,18,"Gassoso","Gas nobili","2,2","[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶","Gas nobile radioattivo inodore."],
+      [87,"Fr","Francio","[223] u",7,1,"Solido","Metalli alcalini","0,7","[Rn] 7s¹","Estremamente instabile, decade in pochi minuti."],
+      [88,"Ra","Radio","[226] u",7,2,"Solido","Metalli alcalino-terrosi","0,9","[Rn] 7s²","Scoperto dai coniugi Curie, celebre per la radioluminescenza."],
+      [89,"Ac","Attinio","[227] u",7,0,"Solido","Attinidi","1,1","[Rn] 6d¹ 7s²","Dà il nome alla serie degli attinidi."],
+      [90,"Th","Torio","232,04 u",7,0,"Solido","Attinidi","1,3","[Rn] 6d² 7s²","Prende il nome da Thor, dio norreno del tuono."],
+      [91,"Pa","Protoattinio","231,04 u",7,0,"Solido","Attinidi","1,5","[Rn] 5f² 6d¹ 7s²","Metallo argenteo radioattivo che decade in attinio."],
+      [92,"U","Uranio","238,03 u",7,0,"Solido","Attinidi","1,38","[Rn] 5f³ 6d¹ 7s²","Principale combustibile delle centrali nucleari a fissione."],
+      [93,"Np","Nettunio","[237] u",7,0,"Solido","Attinidi","1,36","[Rn] 5f⁴ 6d¹ 7s²","Il primo elemento transuranico, intitolato a Nettuno."],
+      [94,"Pu","Plutonio","[244] u",7,0,"Solido","Attinidi","1,28","[Rn] 5f⁶ 7s²","Usato nei generatori delle sonde spaziali."],
+      [95,"Am","Americio","[243] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f⁷ 7s²","Presente in tracce in alcuni rilevatori di fumo."],
+      [96,"Cm","Curio","[247] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f⁷ 6d¹ 7s²","Dedicato a Marie e Pierre Curie."],
+      [97,"Bk","Berkelio","[247] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f⁹ 7s²","Sintetizzato per la prima volta a Berkeley."],
+      [98,"Cf","Californio","[251] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f¹⁰ 7s²","Un fortissimo emettitore di neutroni."],
+      [99,"Es","Einsteinio","[252] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f¹¹ 7s²","Intitolato al fisico Albert Einstein."],
+      [100,"Fm","Fermio","[257] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f¹² 7s²","Dedicato al fisico italiano Enrico Fermi."],
+      [101,"Md","Mendelevio","[258] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f¹³ 7s²","Omaggio a Dmitrij Mendeleev, padre della tavola periodica."],
+      [102,"No","Nobelio","[259] u",7,0,"Solido","Attinidi","1,3","[Rn] 5f¹⁴ 7s²","Intitolato ad Alfred Nobel."],
+      [103,"Lr","Laurenzio","[266] u",7,0,"Solido","Attinidi","—","[Rn] 5f¹⁴ 7s² 7p¹","Chiude la serie degli attinidi; dedicato a Ernest Lawrence."],
+      [104,"Rf","Rutherfordio","[267] u",7,4,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d² 7s²","Dedicato a Ernest Rutherford."],
+      [105,"Db","Dubnio","[268] u",7,5,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d³ 7s²","Prende il nome dalla città di Dubna."],
+      [106,"Sg","Seaborgio","[269] u",7,6,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁴ 7s²","Intitolato a Glenn Seaborg."],
+      [107,"Bh","Bohrio","[270] u",7,7,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁵ 7s²","Omaggio al fisico Niels Bohr."],
+      [108,"Hs","Hassio","[277] u",7,8,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁶ 7s²","Prende il nome dal land tedesco dell'Assia."],
+      [109,"Mt","Meitnerio","[278] u",7,9,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁷ 7s²","Dedicato alla fisica Lise Meitner."],
+      [110,"Ds","Darmstadtio","[281] u",7,10,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁸ 7s²","Sintetizzato presso il laboratorio di Darmstadt."],
+      [111,"Rg","Roentgenio","[282] u",7,11,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d⁹ 7s²","Intitolato a Wilhelm Röntgen, scopritore dei raggi X."],
+      [112,"Cn","Copernicio","[285] u",7,12,"Solido","Metalli di transizione","—","[Rn] 5f¹⁴ 6d¹⁰ 7s²","Dedicato all'astronomo Niccolò Copernico."],
+      [113,"Nh","Nihonio","[286] u",7,13,"Solido","Post-transizione","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹","Il primo elemento scoperto in Asia (Giappone)."],
+      [114,"Fl","Flerovio","[289] u",7,14,"Solido","Post-transizione","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²","Dedicato al laboratorio Flerov."],
+      [115,"Mc","Moscovio","[290] u",7,15,"Solido","Post-transizione","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³","Dedicato alla regione di Mosca."],
+      [116,"Lv","Livermorio","[293] u",7,16,"Solido","Post-transizione","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴","Prende il nome dal Livermore National Laboratory."],
+      [117,"Ts","Tennesso","[294] u",7,17,"Solido","Alogeni","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵","Intitolato allo Stato del Tennessee."],
+      [118,"Og","Oganesson","[294] u",7,18,"Solido","Gas nobili","—","[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶","Chiude la tavola periodica attuale con Z = 118."]
+    ];
+
+    const ELEMENTS = ELEMENTS_RAW.map(r => ({
+      z: r[0], symbol: r[1], name: r[2], mass: r[3], period: r[4], group: r[5],
+      state: r[6], category: r[7], en: r[8], config: r[9], fact: r[10],
+      cartella: Z_TO_CARTELLA[r[0]]
+    }));
+
+    // =========================================================================
+    // STATO APPLICAZIONE
+    // =========================================================================
+    let remaining = [];
+    let drawnOrder = [];
+    let pendingElement = null;
+    let currentElement = null;
+    let phase = 'shake'; // 'shake' | 'shaking' | 'card' | 'placed'
+    let isReviewMode = false;
+    let activeCartellaFilter = null;
+    let snowEnabled = true;
+    let soundEnabled = false;
+    let audioCtx = null;
+    let toastTimer = null;
+
+    // Premi già raggiunti per ogni cartella
+    let cartellaCounts = {};
+    let cartellaPrizes = {}; // { 1: ['Ambo', ...], ... }
+
+    const elPhaseShake = document.getElementById('phase-shake');
+    const elPhaseCard = document.getElementById('phase-card');
+    const elShakeBall = document.getElementById('shake-ball');
+    const elShakeSymbol = document.getElementById('shake-symbol');
+    const elShakeLabel = document.getElementById('shake-label');
+    const elShakeTitle = document.getElementById('shake-title');
+    const elBtnDraw = document.getElementById('btn-draw');
+    const elAllDone = document.getElementById('all-done-banner');
+
+    const elCatBadge = document.getElementById('el-category-badge');
+    const elCartellaBadge = document.getElementById('el-cartella-badge');
+    const elReviewBadge = document.getElementById('el-review-badge');
+    const elOrderBadge = document.getElementById('el-order-badge');
+
+    const elZHero = document.getElementById('el-z-hero');
+    const elMassHero = document.getElementById('el-mass-hero');
+    const elSymbolHero = document.getElementById('el-symbol-hero');
+    const elNameHero = document.getElementById('el-name-hero');
+    const elStateHero = document.getElementById('el-state-hero');
+    const elIdentityWrap = document.getElementById('el-identity-wrap');
+
+    const elZ = document.getElementById('el-z');
+    const elMass = document.getElementById('el-mass');
+    const elState = document.getElementById('el-state');
+    const elPG = document.getElementById('el-pg');
+    const elEN = document.getElementById('el-en');
+    const elConfig = document.getElementById('el-config');
+    const elFact = document.getElementById('el-fact');
+
+    const elBtnPlace = document.getElementById('btn-place');
+    const elBtnNext = document.getElementById('btn-next');
+    const elToggleQuiz = document.getElementById('toggle-quiz');
+
+    const elCountDrawn = document.getElementById('count-drawn');
+    const elCountRemaining = document.getElementById('count-remaining');
+    const elBoard = document.getElementById('periodic-board');
+    const elCartelleGrid = document.getElementById('cartelle-grid');
+    const elBtnClearHighlight = document.getElementById('btn-clear-highlight');
+
+    const elHistoryModal = document.getElementById('history-modal');
+    const elHistoryList = document.getElementById('history-list');
+    const elResetModal = document.getElementById('reset-modal');
+    const elSoundIcon = document.getElementById('sound-icon');
+
+    const elPrizeToast = document.getElementById('prize-toast');
+    const elPrizeIcon = document.getElementById('prize-toast-icon');
+    const elPrizeTitle = document.getElementById('prize-toast-title');
+    const elPrizeSub = document.getElementById('prize-toast-sub');
+
+    function playTone(freq, dur, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function playChime(isPrize = false) {
+      if (!soundEnabled) return;
+      const notes = isPrize ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+      notes.forEach((n, i) => setTimeout(() => playTone(n, 0.3, 'triangle', 0.09), i * 95));
+    }
+
+    function showPrizeToast(icon, title, sub) {
+      elPrizeIcon.textContent = icon;
+      elPrizeTitle.textContent = title;
+      elPrizeSub.textContent = sub;
+      elPrizeToast.classList.remove('-translate-y-32', 'opacity-0');
+      elPrizeToast.classList.add('translate-y-0', 'opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elPrizeToast.classList.add('-translate-y-32', 'opacity-0');
+        elPrizeToast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3600);
+    }
+
+    // =========================================================================
+    // COSTRUZIONE TAVOLA PERIODICA & RIEPILOGO 12 CARTELLE
+    // =========================================================================
+    function createCell(el) {
+      const col = CARTELLA_COLORS[el.cartella];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = `pt-${el.z}`;
+      btn.dataset.cartella = el.cartella;
+      btn.className = 'pt-cell';
+      btn.style.setProperty('--c-color', col.border);
+      btn.style.setProperty('--c-bg', col.bg);
+      btn.innerHTML = `<span class="pt-z">${el.z}</span><span class="pt-ctag">C${el.cartella}</span><span class="pt-sym">${el.symbol}</span>`;
+      btn.addEventListener('click', () => {
+        if (drawnOrder.includes(el.z)) {
+          openElementCard(el, drawnOrder.indexOf(el.z) + 1, true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      return btn;
+    }
+
+    function buildBoard() {
+      elBoard.innerHTML = '';
+      const mainMap = new Map();
+      ELEMENTS.forEach(el => {
+        if (el.group > 0) mainMap.set(`${el.period}-${el.group}`, el);
+      });
+
+      for (let p = 1; p <= 7; p++) {
+        for (let g = 1; g <= 18; g++) {
+          if (p === 6 && g === 3) {
+            const ph = document.createElement('div');
+            ph.className = 'pt-placeholder-f';
+            ph.textContent = '57–71';
+            elBoard.appendChild(ph);
+            continue;
+          }
+          if (p === 7 && g === 3) {
+            const ph = document.createElement('div');
+            ph.className = 'pt-placeholder-f';
+            ph.textContent = '89–103';
+            elBoard.appendChild(ph);
+            continue;
+          }
+          const el = mainMap.get(`${p}-${g}`);
+          if (!el) {
+            const empty = document.createElement('div');
+            empty.className = 'pt-cell pt-empty';
+            elBoard.appendChild(empty);
+          } else {
+            elBoard.appendChild(createCell(el));
+          }
+        }
+      }
+
+      const spacer = document.createElement('div');
+      spacer.style.gridColumn = 'span 18';
+      spacer.style.height = '10px';
+      elBoard.appendChild(spacer);
+
+      const lanLabel = document.createElement('div');
+      lanLabel.className = 'f-row-label';
+      lanLabel.textContent = 'Lantanidi';
+      elBoard.appendChild(lanLabel);
+      ELEMENTS.filter(e => e.group === 0 && e.period === 6).forEach(el => elBoard.appendChild(createCell(el)));
+      const lanEnd = document.createElement('div');
+      lanEnd.className = 'pt-cell pt-empty';
+      elBoard.appendChild(lanEnd);
+
+      const attLabel = document.createElement('div');
+      attLabel.className = 'f-row-label';
+      attLabel.textContent = 'Attinidi';
+      elBoard.appendChild(attLabel);
+      ELEMENTS.filter(e => e.group === 0 && e.period === 7).forEach(el => elBoard.appendChild(createCell(el)));
+      const attEnd = document.createElement('div');
+      attEnd.className = 'pt-cell pt-empty';
+      elBoard.appendChild(attEnd);
+    }
+
+    function buildCartelleGrid() {
+      elCartelleGrid.innerHTML = '';
+      for (let c = 1; c <= 12; c++) {
+        const col = CARTELLA_COLORS[c];
+        const total = CARTELLA_SETS[c].length;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.id = `cartella-card-${c}`;
+        card.className = 'cartella-card text-left rounded-2xl p-3 border-2 bg-black/25 cursor-pointer flex flex-col gap-1.5';
+        card.style.borderColor = col.border;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold" style="color:${col.border}">Cartella C${c}</span>
+            <span id="c-count-${c}" class="text-xs font-bold text-white/90">0/${total}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="c-bar-${c}" class="h-full rounded-full transition-all duration-300" style="width:0%; background:${col.border};"></div>
+          </div>
+          <div class="flex items-center justify-between min-h-[18px]">
+            <span id="c-prize-${c}" class="text-[10px] font-extrabold uppercase tracking-wider text-[#f3d678]"></span>
+          </div>
+        `;
+        card.addEventListener('mouseenter', () => {
+          if (activeCartellaFilter === null) applyHighlight(c);
+        });
+        card.addEventListener('mouseleave', () => {
+          if (activeCartellaFilter === null) applyHighlight(null);
+        });
+        card.addEventListener('click', () => {
+          activeCartellaFilter = (activeCartellaFilter === c) ? null : c;
+          elBtnClearHighlight.classList.toggle('hidden', activeCartellaFilter === null);
+          applyHighlight(activeCartellaFilter);
+        });
+        elCartelleGrid.appendChild(card);
+      }
+    }
+
+    function applyHighlight(cNum) {
+      ELEMENTS.forEach(el => {
+        const cell = document.getElementById(`pt-${el.z}`);
+        if (!cell) return;
+        cell.classList.remove('pt-dimmed', 'pt-highlighted');
+        if (cNum !== null) {
+          if (el.cartella === cNum) cell.classList.add('pt-highlighted');
+          else cell.classList.add('pt-dimmed');
+        }
+      });
+    }
+
+    function updateBoardAndCounters() {
+      elCountDrawn.textContent = drawnOrder.length;
+      elCountRemaining.textContent = 118 - drawnOrder.length;
+
+      ELEMENTS.forEach(el => {
+        const cell = document.getElementById(`pt-${el.z}`);
+        if (!cell) return;
+        cell.classList.remove('pt-drawn', 'pt-current');
+        if (drawnOrder.includes(el.z)) {
+          if (currentElement && currentElement.z === el.z && (phase === 'placed' || isReviewMode)) {
+            cell.classList.add('pt-current');
+          } else {
+            cell.classList.add('pt-drawn');
+          }
+          cell.title = `${el.name} (Z=${el.z}, C${el.cartella}) — Clicca per rivedere`;
+        } else {
+          cell.title = `Cartella C${el.cartella}`;
+        }
+      });
+
+      for (let c = 1; c <= 12; c++) {
+        const total = CARTELLA_SETS[c].length;
+        const count = cartellaCounts[c] || 0;
+        const pct = Math.round((count / total) * 100);
+        const cCount = document.getElementById(`c-count-${c}`);
+        const cBar = document.getElementById(`c-bar-${c}`);
+        const cPrize = document.getElementById(`c-prize-${c}`);
+        const cCard = document.getElementById(`cartella-card-${c}`);
+        if (cCount) cCount.textContent = `${count}/${total}`;
+        if (cBar) cBar.style.width = `${pct}%`;
+        const prizes = cartellaPrizes[c] || [];
+        if (cPrize) cPrize.textContent = prizes.length ? prizes[prizes.length - 1] : '';
+        if (cCard) cCard.classList.toggle('cartella-tombola', count === total);
+      }
+    }
+
+    function checkCartellaPrizes(cNum) {
+      const total = CARTELLA_SETS[cNum].length;
+      const count = cartellaCounts[cNum] || 0;
+      const list = cartellaPrizes[cNum];
+      let awarded = null;
+
+      if (count === total && !list.includes('TOMBOLA!')) {
+        awarded = { title: 'TOMBOLA!', icon: '👑', sub: `Cartella C${cNum} completata (${count}/${total})!` };
+        list.push('TOMBOLA!');
+      } else if (count === 5 && !list.includes('Cinquina')) {
+        awarded = { title: 'CINQUINA!', icon: '⭐', sub: `Cartella C${cNum} • 5 elementi estratti` };
+        list.push('Cinquina');
+      } else if (count === 4 && !list.includes('Quaterna')) {
+        awarded = { title: 'QUATERNA!', icon: '✨', sub: `Cartella C${cNum} • 4 elementi estratti` };
+        list.push('Quaterna');
+      } else if (count === 3 && !list.includes('Terno')) {
+        awarded = { title: 'TERNO!', icon: '🎉', sub: `Cartella C${cNum} • 3 elementi estratti` };
+        list.push('Terno');
+      } else if (count === 2 && !list.includes('Ambo')) {
+        awarded = { title: 'AMBO!', icon: '🎊', sub: `Cartella C${cNum} • 2 elementi estratti` };
+        list.push('Ambo');
+      }
+
+      if (awarded) {
+        showPrizeToast(awarded.icon, awarded.title, awarded.sub);
+        launchConfetti(awarded.title === 'TOMBOLA!' ? 110 : 65);
+        playChime(true);
+      } else {
+        launchConfetti(40);
+        playChime(false);
+      }
+    }
+
+    function updateHistory() {
+      if (drawnOrder.length === 0) {
+        elHistoryList.innerHTML = '<p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun elemento ancora posizionato.</p>';
+        return;
+      }
+      elHistoryList.innerHTML = '';
+      [...drawnOrder].reverse().forEach((z, idx) => {
+        const orderNum = drawnOrder.length - idx;
+        const el = ELEMENTS.find(e => e.z === z);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left flex items-center gap-3 p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition cursor-pointer';
+        row.innerHTML = `
+          <div class="w-11 h-11 rounded-full ball-gold flex flex-col items-center justify-center text-[#1c1917] font-extrabold text-sm shrink-0">
+            <span class="text-[9px] leading-none opacity-75">${el.z}</span>
+            <span class="leading-none">${el.symbol}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-[#f3d678]">#${orderNum} &bull; ${el.name} <span class="text-xs text-emerald-200">(C${el.cartella})</span></div>
+            <div class="text-xs text-emerald-100/80 truncate">${el.category} &bull; ${el.mass}</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          elHistoryModal.classList.add('hidden');
+          openElementCard(el, orderNum, true);
+        });
+        elHistoryList.appendChild(row);
+      });
+    }
+
+    function initGame() {
+      remaining = ELEMENTS.map(e => e.z);
+      drawnOrder = [];
+      pendingElement = null;
+      currentElement = null;
+      isReviewMode = false;
+      activeCartellaFilter = null;
+      cartellaCounts = {};
+      cartellaPrizes = {};
+      for (let c = 1; c <= 12; c++) {
+        cartellaCounts[c] = 0;
+        cartellaPrizes[c] = [];
+      }
+      elBtnClearHighlight.classList.add('hidden');
+      buildBoard();
+      buildCartelleGrid();
+      showShakePhase();
+      updateBoardAndCounters();
+      updateHistory();
+    }
+
+    function showShakePhase() {
+      phase = 'shake';
+      isReviewMode = false;
+      elPhaseCard.classList.add('hidden');
+      elPhaseShake.classList.remove('hidden');
+      elShakeBall.classList.remove('shaking');
+      elShakeSymbol.textContent = '?';
+      elShakeLabel.textContent = 'Pronta';
+      elShakeTitle.textContent = remaining.length === 118
+        ? 'Pronti per la prima estrazione?'
+        : 'Pronti per la prossima estrazione?';
+
+      if (remaining.length === 0) {
+        elBtnDraw.classList.add('hidden');
+        elAllDone.classList.remove('hidden');
+        elShakeSymbol.textContent = '118';
+        elShakeLabel.textContent = 'Finito!';
+      } else {
+        elBtnDraw.classList.remove('hidden');
+        elBtnDraw.disabled = false;
+        elAllDone.classList.add('hidden');
+      }
+      updateBoardAndCounters();
+    }
+
+    function startShakeAndDraw() {
+      if (phase === 'shaking' || remaining.length === 0) return;
+      phase = 'shaking';
+      elBtnDraw.disabled = true;
+      elShakeBall.classList.add('shaking');
+      elShakeLabel.textContent = 'Mescolo...';
+      elShakeTitle.textContent = 'L\'urna sta girando...';
+
+      const spin = setInterval(() => {
+        const randZ = remaining[Math.floor(Math.random() * remaining.length)];
+        const randEl = ELEMENTS.find(e => e.z === randZ);
+        elShakeSymbol.textContent = randEl.symbol;
+        playTone(300 + Math.random() * 240, 0.04, 'sine', 0.03);
+      }, 65);
+
+      setTimeout(() => {
+        clearInterval(spin);
+        elShakeBall.classList.remove('shaking');
+
+        const idx = Math.floor(Math.random() * remaining.length);
+        const z = remaining.splice(idx, 1)[0];
+        pendingElement = ELEMENTS.find(e => e.z === z);
+
+        // Non illumina ancora il tabellone né aggiorna i contatori
+        openElementCard(pendingElement, drawnOrder.length + 1, false);
+      }, 1300);
+    }
+
+    function applyQuizVisibility(hide) {
+      elIdentityWrap.classList.toggle('quiz-blur', hide);
+    }
+
+    function openElementCard(el, orderNum, reviewMode) {
+      currentElement = el;
+      isReviewMode = reviewMode;
+      phase = reviewMode ? 'placed' : 'card';
+
+      elPhaseShake.classList.add('hidden');
+      elPhaseCard.classList.remove('hidden');
+      elPhaseCard.classList.remove('animate-stage');
+      void elPhaseCard.offsetWidth;
+      elPhaseCard.classList.add('animate-stage');
+
+      elCatBadge.textContent = el.category;
+      elCartellaBadge.textContent = `Cartella C${el.cartella}`;
+      elCartellaBadge.style.border = `1.5px solid ${CARTELLA_COLORS[el.cartella].border}`;
+      elOrderBadge.textContent = `Estrazione #${orderNum} di 118`;
+      elReviewBadge.classList.toggle('hidden', !reviewMode);
+
+      elZHero.textContent = `Z = ${el.z}`;
+      elMassHero.textContent = el.mass;
+      elSymbolHero.textContent = el.symbol;
+      elNameHero.textContent = el.name;
+      elStateHero.textContent = el.state;
+
+      elZ.textContent = el.z;
+      elMass.textContent = el.mass;
+      elState.textContent = el.state;
+      elPG.textContent = el.group > 0
+        ? `P${el.period} • G${el.group}`
+        : `P${el.period} • ${el.period === 6 ? 'Lantanidi' : 'Attinidi'}`;
+      elEN.textContent = el.en;
+      elConfig.textContent = el.config;
+      elFact.textContent = el.fact;
+
+      applyQuizVisibility(!reviewMode && elToggleQuiz.checked);
+
+      if (reviewMode) {
+        elBtnPlace.classList.add('hidden');
+        elBtnNext.classList.remove('hidden');
+      } else {
+        elBtnPlace.classList.remove('hidden');
+        elBtnNext.classList.add('hidden');
+      }
+
+      updateBoardAndCounters();
+    }
+
+    function placeOnBoard() {
+      if (phase !== 'card' || !currentElement) return;
+      phase = 'placed';
+      applyQuizVisibility(false);
+
+      if (pendingElement && !drawnOrder.includes(pendingElement.z)) {
+        drawnOrder.push(pendingElement.z);
+        const cNum = pendingElement.cartella;
+        cartellaCounts[cNum] = (cartellaCounts[cNum] || 0) + 1;
+        pendingElement = null;
+
+        elBtnPlace.classList.add('hidden');
+        elBtnNext.classList.remove('hidden');
+
+        updateHistory();
+        updateBoardAndCounters();
+        checkCartellaPrizes(cNum);
+      } else {
+        elBtnPlace.classList.add('hidden');
+        elBtnNext.classList.remove('hidden');
+        updateBoardAndCounters();
+      }
+    }
+
+    // Eventi
+    elBtnDraw.addEventListener('click', startShakeAndDraw);
+    elBtnPlace.addEventListener('click', placeOnBoard);
+    elBtnNext.addEventListener('click', showShakePhase);
+    elToggleQuiz.addEventListener('change', () => {
+      if (phase === 'card') applyQuizVisibility(elToggleQuiz.checked);
+    });
+    elBtnClearHighlight.addEventListener('click', () => {
+      activeCartellaFilter = null;
+      elBtnClearHighlight.classList.add('hidden');
+      applyHighlight(null);
+    });
+
+    document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      elSoundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playTone(523.25, 0.12, 'sine', 0.06);
+    });
+
+    document.getElementById('btn-toggle-snow').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      document.getElementById('snow-canvas').style.display = snowEnabled ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-toggle-history').addEventListener('click', () => {
+      updateHistory();
+      elHistoryModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-history').addEventListener('click', () => elHistoryModal.classList.add('hidden'));
+    elHistoryModal.addEventListener('click', (e) => { if (e.target === elHistoryModal) elHistoryModal.classList.add('hidden'); });
+
+    document.getElementById('btn-reset-open').addEventListener('click', () => elResetModal.classList.remove('hidden'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => elResetModal.classList.add('hidden'));
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      elResetModal.classList.add('hidden');
+      initGame();
+    });
+    elResetModal.addEventListener('click', (e) => { if (e.target === elResetModal) elResetModal.classList.add('hidden'); });
+
+    window.addEventListener('keydown', (e) => {
+      if (!elHistoryModal.classList.contains('hidden') || !elResetModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          elHistoryModal.classList.add('hidden');
+          elResetModal.classList.add('hidden');
+        }
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'Enter') {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'BUTTON' && e.code === 'Enter') return;
+        e.preventDefault();
+        if (phase === 'shake') startShakeAndDraw();
+        else if (phase === 'card') placeOnBoard();
+        else if (phase === 'placed') showShakePhase();
+      }
+    });
+
+    // Neve animata
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const count = Math.min(75, Math.floor((snowCanvas.width * snowCanvas.height) / 19000));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.4 + 0.8,
+        speed: Math.random() * 0.75 + 0.25,
+        drift: Math.random() * 0.4 - 0.2,
+        opacity: Math.random() * 0.45 + 0.15
+      }));
+    }
+
+    function animateSnow() {
+      if (snowEnabled) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        for (const f of snowflakes) {
+          f.y += f.speed;
+          f.x += f.drift;
+          if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width) f.x = 0;
+          if (f.x < 0) f.x = snowCanvas.width;
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+          snowCtx.fill();
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    // Coriandoli
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function resizeConfetti() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti(amount = 65) {
+      const colors = ['#f3d678', '#d4af37', '#b91c1c', '#ffffff', '#34d399'];
+      const ox = window.innerWidth / 2;
+      const oy = window.innerHeight / 3;
+      for (let i = 0; i < amount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7.5 + 3;
+        confettiParticles.push({
+          x: ox, y: oy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.2,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= 0.015;
+        p.rot += p.vrot;
+        confCtx.save();
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate(p.rot);
+        confCtx.globalAlpha = Math.max(0, p.life);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confCtx.restore();
+      }
+      if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+      else confettiRunning = false;
+    }
+
+    window.addEventListener('resize', () => { resizeSnow(); resizeConfetti(); });
+    window.onload = function () {
+      resizeSnow();
+      resizeConfetti();
+      animateSnow();
+      initGame();
+    };
+  </script>
+</body>
+</html>

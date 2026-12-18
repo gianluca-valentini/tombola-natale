@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombola Matematica di Natale — 5ª Liceo Scientifico</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX via CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    :root {
+      --bg-deep: #0b1f17;
+      --bg-forest: #123326;
+      --bordeaux: #8f1d2c;
+      --bordeaux-light: #b91c2e;
+      --gold: #d9a441;
+      --gold-light: #f3cf7a;
+      --cream: #fcf8ef;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #184231 0%, #0b1f17 60%, #07140f 100%);
+      color: #f8f5ec;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 40; }
+
+    @keyframes urnShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, -6px) rotate(-7deg); }
+      30% { transform: translate(10px, 5px) rotate(7deg); }
+      45% { transform: translate(-9px, 4px) rotate(-5deg); }
+      60% { transform: translate(9px, -5px) rotate(6deg); }
+      75% { transform: translate(-6px, -4px) rotate(-3deg); }
+      90% { transform: translate(6px, 3px) rotate(3deg); }
+    }
+    .shaking { animation: urnShake 0.35s ease-in-out infinite; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 24px rgba(217, 164, 65, 0.35), 0 0 60px rgba(185, 28, 46, 0.25); }
+      50% { box-shadow: 0 0 42px rgba(243, 207, 122, 0.65), 0 0 80px rgba(185, 28, 46, 0.45); }
+    }
+    .ball-gold {
+      background: radial-gradient(circle at 30% 25%, #fff5d6 0%, #f3cf7a 32%, #d9a441 68%, #9b6b18 100%);
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+    .ball-red {
+      background: radial-gradient(circle at 30% 25%, #ff8a96 0%, #d92638 35%, #8f1d2c 75%, #4d0d16 100%);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-stage { animation: fadeSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .exercise-math .katex { font-size: 1.32em; color: #1c1917; }
+    .solution-math .katex { font-size: 1.2em; color: #1c1917; }
+
+    .glass-panel {
+      background: rgba(18, 51, 38, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(217, 164, 65, 0.28);
+    }
+
+    .cream-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #f9f2e3 100%);
+      color: #1c1917;
+      border: 2px solid rgba(217, 164, 65, 0.55);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+    }
+
+    .board-cell { transition: all 0.2s ease; }
+    .board-cell-drawn {
+      background: linear-gradient(135deg, #b91c2e 0%, #7d1522 100%);
+      color: #fef3c7;
+      border-color: #f3cf7a;
+      box-shadow: 0 2px 8px rgba(185, 28, 46, 0.45);
+      cursor: pointer;
+    }
+    .board-cell-drawn:hover {
+      transform: scale(1.1);
+      z-index: 5;
+      box-shadow: 0 0 12px rgba(243, 207, 122, 0.8);
+    }
+    .board-cell-current {
+      background: linear-gradient(135deg, #f3cf7a 0%, #d9a441 100%);
+      color: #1c1917;
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(243, 207, 122, 0.95);
+      transform: scale(1.08);
+      font-weight: 800;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f3cf7a 0%, #d9a441 55%, #b58220 100%);
+      color: #1a1205;
+      box-shadow: 0 10px 26px rgba(217, 164, 65, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-gold:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(243, 207, 122, 0.48);
+    }
+    .btn-gold:active { transform: translateY(1px); }
+
+    .btn-red {
+      background: linear-gradient(135deg, #c92639 0%, #8f1d2c 100%);
+      color: #fffaf0;
+      box-shadow: 0 10px 26px rgba(143, 29, 44, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-red:hover { filter: brightness(1.08); transform: translateY(-2px); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+    ::-webkit-scrollbar-thumb { background: rgba(217, 164, 65, 0.45); border-radius: 999px; }
+  </style>
+</head>
+<body class="relative antialiased">
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col min-h-screen">
+    <!-- Header -->
+    <header class="glass-panel rounded-2xl px-4 sm:px-6 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full ball-red flex items-center justify-center border-2 border-[#f3cf7a] shadow-lg text-xl shrink-0">
+          🎄
+        </div>
+        <div>
+          <h1 class="font-serif-title text-xl sm:text-2xl font-bold text-[#f8e4a8] leading-tight">
+            Tombola Matematica di Natale
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-100/80 font-medium">
+            5ª Liceo Scientifico &bull; Limiti, Derivate, Punti Stazionari, Lagrange
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-black/30 border border-[#d9a441]/40 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs sm:text-sm">
+          <span>Estratti: <strong id="count-drawn" class="text-[#f3cf7a]">0</strong></span>
+          <span class="text-white/30">|</span>
+          <span>Rimasti: <strong id="count-remaining" class="text-emerald-300">90</strong></span>
+        </div>
+
+        <button id="btn-toggle-snow" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Attiva/Disattiva neve">
+          ❄️ <span class="hidden sm:inline">Neve</span>
+        </button>
+
+        <button id="btn-toggle-history" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          📜 <span class="hidden sm:inline">Cronologia</span>
+        </button>
+
+        <button id="btn-toggle-board" class="xl:hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          🔢 <span>Tabellone</span>
+        </button>
+
+        <button id="btn-reset-open" class="px-3 py-2 rounded-xl bg-[#8f1d2c]/80 hover:bg-[#b91c2e] border border-[#f3cf7a]/40 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer">
+          🔄 <span class="hidden sm:inline">Ricomincia</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Layout Principale -->
+    <main class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <!-- Area Stage -->
+      <section class="xl:col-span-8 flex flex-col gap-4">
+        <div class="cream-card rounded-3xl p-6 sm:p-10 min-h-[480px] sm:min-h-[540px] flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute top-3 left-4 text-[#b91c2e]/20 text-2xl select-none">✦</div>
+          <div class="absolute top-3 right-4 text-[#b91c2e]/20 text-2xl select-none">✦</div>
+          <div class="absolute bottom-3 left-4 text-[#b91c2e]/20 text-2xl select-none">✦</div>
+          <div class="absolute bottom-3 right-4 text-[#b91c2e]/20 text-2xl select-none">✦</div>
+
+          <!-- FASE 1: SHAKE -->
+          <div id="phase-shake" class="flex-1 flex flex-col items-center justify-center text-center py-6 animate-stage">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#123326] text-[#f3cf7a] text-xs sm:text-sm font-bold uppercase tracking-wider mb-6">
+              ✨ Urna Matematica
+            </span>
+
+            <div class="relative mb-7">
+              <div id="shake-ball" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full ball-red border-4 border-[#f3cf7a] shadow-2xl flex flex-col items-center justify-center text-white select-none">
+                <span id="shake-number" class="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-md">?</span>
+                <span id="shake-label" class="text-[11px] uppercase tracking-widest text-[#fde68a] font-semibold mt-1">Pronta</span>
+              </div>
+            </div>
+
+            <h2 id="shake-title" class="font-serif-title text-2xl sm:text-4xl font-bold text-[#123326] mb-3">
+              Pronti per la prossima estrazione?
+            </h2>
+            <p id="shake-subtitle" class="text-sm sm:text-base text-stone-600 max-w-md mb-8">
+              Premi il pulsante o il tasto <kbd class="px-2 py-0.5 rounded bg-stone-200 border border-stone-300 text-stone-800 font-mono text-xs">Spazio</kbd> per mescolare l'urna ed estrarre un esercizio casuale.
+            </p>
+
+            <button id="btn-draw" class="btn-gold rounded-2xl px-8 sm:px-10 py-4 text-lg sm:text-xl font-extrabold tracking-wide flex items-center gap-3 cursor-pointer">
+              🎲 <span>Mescola ed Estrai!</span>
+            </button>
+
+            <div id="all-done-banner" class="hidden mt-6 p-4 rounded-2xl bg-[#123326] text-[#f8e4a8] font-semibold max-w-md">
+              🎉 Tutti i 90 numeri sono stati estratti! Buon Natale e clicca su "Ricomincia" per una nuova partita.
+            </div>
+          </div>
+
+          <!-- FASE 2 & 3: ESERCIZIO + SOLUZIONE -->
+          <div id="phase-exercise" class="hidden flex-1 flex flex-col justify-between animate-stage">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-stone-300/80">
+              <span id="ex-category-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8f1d2c] text-[#fff8e7] text-xs sm:text-sm font-bold uppercase tracking-wider">
+                Derivata in un punto
+              </span>
+              <div class="flex items-center gap-2">
+                <span id="ex-review-badge" class="hidden px-3 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">
+                  Revisione numero estratto
+                </span>
+                <span id="ex-order-badge" class="px-3.5 py-1.5 rounded-full bg-[#123326] text-[#f3cf7a] text-xs sm:text-sm font-bold">
+                  Estrazione #1 di 90
+                </span>
+              </div>
+            </div>
+
+            <div class="my-6 sm:my-8 flex-1 flex flex-col justify-center">
+              <p class="text-xs uppercase tracking-widest text-stone-500 font-bold mb-2">Esercizio</p>
+              <div id="ex-question" class="exercise-math text-2xl sm:text-3xl font-semibold text-stone-900 leading-relaxed bg-white/80 rounded-2xl p-5 sm:p-8 border border-stone-200 shadow-inner"></div>
+
+              <!-- Box Soluzione -->
+              <div id="solution-box" class="hidden mt-5 pt-5 border-t-2 border-dashed border-[#d9a441]/60 animate-stage">
+                <div class="flex flex-col sm:flex-row items-center gap-5 sm:gap-7 bg-gradient-to-br from-[#123326]/5 to-[#d9a441]/10 rounded-2xl p-5 sm:p-6 border border-[#d9a441]/45">
+                  <div class="shrink-0 flex flex-col items-center">
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full ball-gold border-4 border-white flex flex-col items-center justify-center shadow-xl">
+                      <span class="text-[10px] uppercase tracking-wider font-bold text-[#5c3d08]">Numero</span>
+                      <span id="sol-number" class="text-4xl sm:text-5xl font-extrabold text-[#1c1917] leading-none">42</span>
+                    </div>
+                  </div>
+                  <div class="flex-1 text-center sm:text-left w-full overflow-x-auto">
+                    <p class="text-xs uppercase tracking-widest text-[#123326] font-extrabold mb-2">Svolgimento sintetico</p>
+                    <div id="sol-text" class="solution-math text-xl sm:text-2xl font-medium text-stone-900 leading-relaxed"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-stone-300/80 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-stone-500 hidden sm:flex items-center gap-1.5">
+                Tastiera: <kbd class="px-1.5 py-0.5 rounded bg-stone-200 border border-stone-300 font-mono text-stone-700">Spazio</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-stone-200 border border-stone-300 font-mono text-stone-700">Invio</kbd> per avanzare
+              </div>
+              <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                <button id="btn-show-solution" class="btn-red rounded-xl px-6 sm:px-7 py-3.5 text-base sm:text-lg font-bold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+                  👀 <span>Mostra soluzione e numero</span>
+                </button>
+                <button id="btn-next-shake" class="hidden btn-gold rounded-xl px-6 sm:px-7 py-3.5 text-base sm:text-lg font-extrabold flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center">
+                  🎲 <span>Prossima Estrazione (Shake)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Riepilogo Distribuzione -->
+        <div class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/80">
+          <span class="font-semibold text-[#f3cf7a]">Distribuzione 90 esercizi:</span>
+          <div class="flex flex-wrap gap-3">
+            <span>Derivata (1–36 &bull; 40%)</span>
+            <span>Limite (37–63 &bull; 30%)</span>
+            <span>Punto stazionario (64–81 &bull; 20%)</span>
+            <span>Lagrange (82–90 &bull; 10%)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabellone 1-90 -->
+      <aside id="board-panel" class="hidden xl:block xl:col-span-4 glass-panel rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#d9a441]/30">
+          <h2 class="font-serif-title text-lg font-bold text-[#f8e4a8] flex items-center gap-2">
+            🔢 Tabellone 1–90
+          </h2>
+          <button id="btn-close-board-mobile" class="xl:hidden text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer">Chiudi</button>
+        </div>
+        <p class="text-[11px] text-emerald-100/75 mb-3">
+          I numeri compaiono sul tabellone solo dopo aver cliccato su "Mostra soluzione e numero".
+        </p>
+        <div id="tombola-board" class="grid grid-cols-10 gap-1.5"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modale Cronologia -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[80vh] flex flex-col p-6 border-2 border-[#d9a441]/50 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/15">
+        <h3 class="font-serif-title text-2xl font-bold text-[#f8e4a8]">📜 Cronologia Estrazioni</h3>
+        <button id="btn-close-history" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun numero ancora estratto.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Conferma Reset -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cream-card rounded-3xl max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-3">🎄</div>
+      <h3 class="font-serif-title text-2xl font-bold text-[#123326] mb-2">Ricominciare la Tombola?</h3>
+      <p class="text-sm text-stone-600 mb-6">
+        Tutti i numeri estratti e la cronologia verranno azzerati per iniziare una nuova partita da 1 a 90.
+      </p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="btn-reset-cancel" class="px-5 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold text-sm cursor-pointer">
+          Annulla
+        </button>
+        <button id="btn-reset-confirm" class="btn-red px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
+          Sì, Ricomincia
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 90 ESERCIZI DI MATEMATICA VERIFICATI (1–90)
+    // =========================================================================
+    const EXERCISES = [
+      // 1-36: Derivate in un punto (40%)
+      { n: 1, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = x + \ln(x^2 + 1)$`, s: String.raw`$f'(x) = 1 + \frac{2x}{x^2+1} \Rightarrow f'(0) = 1 + 0 = 1$` },
+      { n: 2, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = e^{2x} - \cos(x)$`, s: String.raw`$f'(x) = 2e^{2x} + \sin(x) \Rightarrow f'(0) = 2 + 0 = 2$` },
+      { n: 3, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{2x - 1}{x + 1}$`, s: String.raw`$f'(x) = \frac{3}{(x+1)^2} \Rightarrow f'(0) = \frac{3}{1^2} = 3$` },
+      { n: 4, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 4\sin(x) + x^2$`, s: String.raw`$f'(x) = 4\cos(x) + 2x \Rightarrow f'(0) = 4 + 0 = 4$` },
+      { n: 5, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \sqrt{10x + 1}$`, s: String.raw`$f'(x) = \frac{5}{\sqrt{10x+1}} \Rightarrow f'(0) = \frac{5}{1} = 5$` },
+      { n: 6, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 6x \cdot e^{x}$`, s: String.raw`$f'(x) = 6e^x(1 + x) \Rightarrow f'(0) = 6(1) = 6$` },
+      { n: 7, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \ln(7x + 1) + x^2$`, s: String.raw`$f'(x) = \frac{7}{7x+1} + 2x \Rightarrow f'(0) = 7 + 0 = 7$` },
+      { n: 8, cat: "Derivata in un punto", q: String.raw`Calcola $f'(2)$ per $f(x) = x^3 - 2x^2 + 4x - 1$`, s: String.raw`$f'(x) = 3x^2 - 4x + 4 \Rightarrow f'(2) = 12 - 8 + 4 = 8$` },
+      { n: 9, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{5x - 1}{x + 1} + 3x$`, s: String.raw`$f'(x) = \frac{6}{(x+1)^2} + 3 \Rightarrow f'(0) = 6 + 3 = 9$` },
+      { n: 10, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = (x^2 + 5)e^{2x}$`, s: String.raw`$f'(x) = 2xe^{2x} + 2(x^2+5)e^{2x} \Rightarrow f'(0) = 0 + 10 = 10$` },
+      { n: 11, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \tan(x) + 10x$`, s: String.raw`$f'(x) = \frac{1}{\cos^2(x)} + 10 \Rightarrow f'(0) = 1 + 10 = 11$` },
+      { n: 12, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \ln(x^2 + 1) + 12\sin(x)$`, s: String.raw`$f'(x) = \frac{2x}{x^2+1} + 12\cos(x) \Rightarrow f'(0) = 0 + 12 = 12$` },
+      { n: 13, cat: "Derivata in un punto", q: String.raw`Calcola $f'(2)$ per $f(x) = 3x\sqrt{x^2 + 5}$`, s: String.raw`$f'(x) = 3\sqrt{x^2+5} + \frac{3x^2}{\sqrt{x^2+5}} \Rightarrow f'(2) = 9 + \frac{12}{3} = 13$` },
+      { n: 14, cat: "Derivata in un punto", q: String.raw`Calcola $f'(1)$ per $f(x) = \frac{x^3 + 51x}{x + 1}$`, s: String.raw`$f'(1) = \frac{(3+51)(2) - (1+51)}{4} = \frac{108 - 52}{4} = 14$` },
+      { n: 15, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{16}{3}e^{3x} - \ln(x + 1)$`, s: String.raw`$f'(x) = 16e^{3x} - \frac{1}{x+1} \Rightarrow f'(0) = 16 - 1 = 15$` },
+      { n: 16, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 5e^{3x} + \ln(x + 1)$`, s: String.raw`$f'(x) = 15e^{3x} + \frac{1}{x+1} \Rightarrow f'(0) = 15 + 1 = 16$` },
+      { n: 17, cat: "Derivata in un punto", q: String.raw`Calcola $f'(1)$ per $f(x) = x^4 - 2x^3 + 8x^2 + 3x$`, s: String.raw`$f'(x) = 4x^3 - 6x^2 + 16x + 3 \Rightarrow f'(1) = 4 - 6 + 16 + 3 = 17$` },
+      { n: 18, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 6\sin(3x) + \cos(2x)$`, s: String.raw`$f'(x) = 18\cos(3x) - 2\sin(2x) \Rightarrow f'(0) = 18 - 0 = 18$` },
+      { n: 19, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \sqrt{x^2 + 9} + 19x$`, s: String.raw`$f'(x) = \frac{x}{\sqrt{x^2+9}} + 19 \Rightarrow f'(0) = 0 + 19 = 19$` },
+      { n: 20, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = (4x + 4)e^{4x}$`, s: String.raw`$f'(x) = 4e^{4x} + 4(4x+4)e^{4x} \Rightarrow f'(0) = 4 + 16 = 20$` },
+      { n: 21, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{x^2 + 21x}{x + 1}$`, s: String.raw`$f'(x) = \frac{(2x+21)(x+1)-(x^2+21x)}{(x+1)^2} \Rightarrow f'(0) = \frac{21}{1} = 21$` },
+      { n: 22, cat: "Derivata in un punto", q: String.raw`Calcola $f'(2)$ per $f(x) = 2x^3 - 2x^2 + 6x + 5$`, s: String.raw`$f'(x) = 6x^2 - 4x + 6 \Rightarrow f'(2) = 24 - 8 + 6 = 22$` },
+      { n: 23, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \ln(x^3 + 23x + 1)$`, s: String.raw`$f'(x) = \frac{3x^2 + 23}{x^3 + 23x + 1} \Rightarrow f'(0) = \frac{23}{1} = 23$` },
+      { n: 24, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 8\tan(3x) - x^2$`, s: String.raw`$f'(x) = \frac{24}{\cos^2(3x)} - 2x \Rightarrow f'(0) = 24 - 0 = 24$` },
+      { n: 25, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \sqrt{50x + 1}$`, s: String.raw`$f'(x) = \frac{25}{\sqrt{50x+1}} \Rightarrow f'(0) = \frac{25}{\sqrt{1}} = 25$` },
+      { n: 26, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = (x^2 + 2)e^{x} + 24x$`, s: String.raw`$f'(x) = (x^2 + 2x + 2)e^x + 24 \Rightarrow f'(0) = 2 + 24 = 26$` },
+      { n: 27, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 9\sin(3x) + x^3$`, s: String.raw`$f'(x) = 27\cos(3x) + 3x^2 \Rightarrow f'(0) = 27 + 0 = 27$` },
+      { n: 28, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{14x - 3}{x + 1} + 11x$`, s: String.raw`$f'(x) = \frac{17}{(x+1)^2} + 11 \Rightarrow f'(0) = 17 + 11 = 28$` },
+      { n: 29, cat: "Derivata in un punto", q: String.raw`Calcola $f'(2)$ per $f(x) = 3x^3 - 2x^2 + x - 7$`, s: String.raw`$f'(x) = 9x^2 - 4x + 1 \Rightarrow f'(2) = 36 - 8 + 1 = 29$` },
+      { n: 30, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 6e^{5x} + \cos(4x)$`, s: String.raw`$f'(x) = 30e^{5x} - 4\sin(4x) \Rightarrow f'(0) = 30 - 0 = 30$` },
+      { n: 31, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \ln(31x + 1) + \sin^2(x)$`, s: String.raw`$f'(x) = \frac{31}{31x+1} + 2\sin(x)\cos(x) \Rightarrow f'(0) = 31 + 0 = 31$` },
+      { n: 32, cat: "Derivata in un punto", q: String.raw`Calcola $f'(2)$ per $f(x) = x^4 + 3x^2 - 12x$`, s: String.raw`$f'(x) = 4x^3 + 6x - 12 \Rightarrow f'(2) = 32 + 12 - 12 = 32$` },
+      { n: 33, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 11\tan(3x) - e^x + x$`, s: String.raw`$f'(x) = \frac{33}{\cos^2(3x)} - e^x + 1 \Rightarrow f'(0) = 33 - 1 + 1 = 33$` },
+      { n: 34, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = \frac{34x}{x^2 + 1}$`, s: String.raw`$f'(x) = \frac{34(1 - x^2)}{(x^2+1)^2} \Rightarrow f'(0) = \frac{34}{1} = 34$` },
+      { n: 35, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = 5\sqrt{x^2 + 16} + 35x$`, s: String.raw`$f'(x) = \frac{5x}{\sqrt{x^2+16}} + 35 \Rightarrow f'(0) = 0 + 35 = 35$` },
+      { n: 36, cat: "Derivata in un punto", q: String.raw`Calcola $f'(0)$ per $f(x) = (6x + 10)e^{3x}$`, s: String.raw`$f'(x) = 6e^{3x} + 3(6x+10)e^{3x} \Rightarrow f'(0) = 6 + 30 = 36$` },
+
+      // 37-63: Limiti e limiti notevoli (30%)
+      { n: 37, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\sin(37x)}{x}$`, s: String.raw`$\lim_{x \to 0} 37 \cdot \frac{\sin(37x)}{37x} = 37 \cdot 1 = 37$` },
+      { n: 38, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{e^{38x} - 1}{x}$`, s: String.raw`$\lim_{x \to 0} 38 \cdot \frac{e^{38x}-1}{38x} = 38 \cdot 1 = 38$` },
+      { n: 39, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 3} \frac{x^3 - 27}{x - 3} + 12$`, s: String.raw`$\lim_{x \to 3} (x^2 + 3x + 9) + 12 = 27 + 12 = 39$` },
+      { n: 40, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{1 - \cos(4x)}{x^2} \cdot 5$`, s: String.raw`$\lim_{x \to 0} 5 \cdot 16 \cdot \frac{1 - \cos(4x)}{(4x)^2} = 80 \cdot \frac{1}{2} = 40$` },
+      { n: 41, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\ln(1 + 41x)}{x}$`, s: String.raw`$\lim_{x \to 0} 41 \cdot \frac{\ln(1+41x)}{41x} = 41 \cdot 1 = 41$` },
+      { n: 42, cat: "Limite", q: String.raw`Calcola $\lim_{x \to +\infty} \frac{42x^3 - 5x + 1}{x^3 + 7x^2 - 2}$`, s: String.raw`$\frac{42}{1} = 42$` },
+      { n: 43, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\tan(43x)}{x}$`, s: String.raw`$\lim_{x \to 0} 43 \cdot \frac{\sin(43x)}{43x} \cdot \frac{1}{\cos(43x)} = 43$` },
+      { n: 44, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\sqrt{1 + 88x} - 1}{x}$`, s: String.raw`$\lim_{x \to 0} \frac{88x}{x(\sqrt{1+88x}+1)} = \frac{88}{2} = 44$` },
+      { n: 45, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{e^{9x} - 1}{\sin(x)} \cdot 5$`, s: String.raw`$\lim_{x \to 0} 5 \cdot 9 \cdot \frac{e^{9x}-1}{9x} \cdot \frac{x}{\sin(x)} = 45$` },
+      { n: 46, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 2} \frac{x^2 - 4}{x - 2} + 42$`, s: String.raw`$\lim_{x \to 2} (x + 2) + 42 = 4 + 42 = 46$` },
+      { n: 47, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\ln(1 + 94x)}{\sin(2x)}$`, s: String.raw`$\lim_{x \to 0} \frac{\ln(1+94x)}{94x} \cdot \frac{2x}{\sin(2x)} \cdot \frac{94}{2} = 47$` },
+      { n: 48, cat: "Limite", q: String.raw`Calcola $\lim_{x \to +\infty} \left(\sqrt{x^2 + 96x} - x\right)$`, s: String.raw`$\lim_{x \to +\infty} \frac{96x}{\sqrt{x^2+96x}+x} = \frac{96}{2} = 48$` },
+      { n: 49, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \left(\frac{\sin(7x)}{x}\right)^2$`, s: String.raw`$(7 \cdot 1)^2 = 49$` },
+      { n: 50, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{1 - \cos(10x)}{x^2}$`, s: String.raw`$100 \cdot \frac{1}{2} = 50$` },
+      { n: 51, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 1} \frac{x^2 + 49x - 50}{x - 1}$`, s: String.raw`$\lim_{x \to 1} \frac{(x-1)(x+50)}{x-1} = 1 + 50 = 51$` },
+      { n: 52, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{e^{13x} - e^{-39x}}{x}$`, s: String.raw`$13 + 39 = 52$` },
+      { n: 53, cat: "Limite", q: String.raw`Calcola $\lim_{x \to -\infty} \frac{53x^2 - 3x + 9}{x^2 + 4x - 1}$`, s: String.raw`$\frac{53}{1} = 53$` },
+      { n: 54, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\sin(6x) \cdot \tan(9x)}{x^2}$`, s: String.raw`$6 \cdot 9 = 54$` },
+      { n: 55, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 5} \frac{x^2 - 25}{x - 5} + 45$`, s: String.raw`$(5 + 5) + 45 = 55$` },
+      { n: 56, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\ln(1 + 8x)}{x} \cdot 7$`, s: String.raw`$7 \cdot 8 = 56$` },
+      { n: 57, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\sqrt{4 + 228x} - 2}{x}$`, s: String.raw`$\frac{228}{2 + 2} = \frac{228}{4} = 57$` },
+      { n: 58, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{29\sin(2x)}{x}$`, s: String.raw`$29 \cdot 2 = 58$` },
+      { n: 59, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 4} \frac{x - 4}{\sqrt{x} - 2} + 55$`, s: String.raw`$(\sqrt{4} + 2) + 55 = 4 + 55 = 59$` },
+      { n: 60, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{e^{12x} - 1}{\tan(x)} \cdot 5$`, s: String.raw`$5 \cdot 12 = 60$` },
+      { n: 61, cat: "Limite", q: String.raw`Calcola $\lim_{x \to +\infty} \frac{122x^4 + x^2 - 3}{2x^4 - 5x + 1}$`, s: String.raw`$\frac{122}{2} = 61$` },
+      { n: 62, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{1 - \cos(2x)}{x^2} \cdot 31$`, s: String.raw`$31 \cdot 4 \cdot \frac{1}{2} = 62$` },
+      { n: 63, cat: "Limite", q: String.raw`Calcola $\lim_{x \to 0} \frac{\ln(1 + 9x)}{\sin(x)} \cdot 7$`, s: String.raw`$7 \cdot 9 = 63$` },
+
+      // 64-81: Punti stazionari (20%)
+      { n: 64, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto stazionario di $f(x) = x^2 - 128x + 15$`, s: String.raw`$f'(x) = 2x - 128 = 0 \Rightarrow x = 64$` },
+      { n: 65, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di minimo di $f(x) = (x - 3)^2 + 65$`, s: String.raw`$f'(x) = 2(x-3)=0 \Rightarrow x=3 \Rightarrow y=f(3)=65$` },
+      { n: 66, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto di massimo di $f(x) = x \cdot e^{-x/66}$`, s: String.raw`$f'(x) = e^{-x/66}(1 - \frac{x}{66}) = 0 \Rightarrow x = 66$` },
+      { n: 67, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di massimo di $f(x) = -2x^2 + 8x + 59$`, s: String.raw`$f'(x) = -4x+8=0 \Rightarrow x=2 \Rightarrow y=f(2)=-8+16+59=67$` },
+      { n: 68, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto stazionario di $f(x) = \ln(x) - \frac{x}{68}$ ($x > 0$)`, s: String.raw`$f'(x) = \frac{1}{x} - \frac{1}{68} = 0 \Rightarrow x = 68$` },
+      { n: 69, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di minimo di $f(x) = x^3 - 3x + 71$ ($x > 0$)`, s: String.raw`$f'(x) = 3x^2-3=0 \Rightarrow x=1 \Rightarrow y=f(1)=1-3+71=69$` },
+      { n: 70, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto di massimo di $f(x) = 140x - x^2$`, s: String.raw`$f'(x) = 140 - 2x = 0 \Rightarrow x = 70$` },
+      { n: 71, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di minimo di $f(x) = x^2 - 6x + 80$`, s: String.raw`$f'(x) = 2x-6=0 \Rightarrow x=3 \Rightarrow y=f(3)=9-18+80=71$` },
+      { n: 72, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto di minimo di $f(x) = \frac{x^2 + 5184}{x}$ ($x > 0$)`, s: String.raw`$f'(x) = \frac{x^2 - 5184}{x^2} = 0 \Rightarrow x = 72$` },
+      { n: 73, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di massimo di $f(x) = -x^3 + 3x + 71$ ($x > 0$)`, s: String.raw`$f'(x) = -3x^2+3=0 \Rightarrow x=1 \Rightarrow y=f(1)=-1+3+71=73$` },
+      { n: 74, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto stazionario di $f(x) = (x - 75)e^x$`, s: String.raw`$f'(x) = (x - 74)e^x = 0 \Rightarrow x = 74$` },
+      { n: 75, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di minimo di $f(x) = 3x^2 - 12x + 87$`, s: String.raw`$f'(x) = 6x-12=0 \Rightarrow x=2 \Rightarrow y=f(2)=12-24+87=75$` },
+      { n: 76, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto stazionario di $f(x) = \sqrt{x^2 - 152x + 5800}$`, s: String.raw`$2x - 152 = 0 \Rightarrow x = 76$` },
+      { n: 77, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di massimo di $f(x) = -x^2 + 10x + 52$`, s: String.raw`$f'(x) = -2x+10=0 \Rightarrow x=5 \Rightarrow y=f(5)=-25+50+52=77$` },
+      { n: 78, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto stazionario di $f(x) = x^3 - 234x^2 + 18252x$`, s: String.raw`$f'(x) = 3(x - 78)^2 = 0 \Rightarrow x = 78$` },
+      { n: 79, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di minimo di $f(x) = x^4 - 4x + 82$`, s: String.raw`$f'(x) = 4x^3-4=0 \Rightarrow x=1 \Rightarrow y=f(1)=1-4+82=79$` },
+      { n: 80, cat: "Punto stazionario", q: String.raw`Determina l'ascissa del punto di minimo di $f(x) = \frac{x^2}{160} - x + 12$`, s: String.raw`$f'(x) = \frac{x}{80} - 1 = 0 \Rightarrow x = 80$` },
+      { n: 81, cat: "Punto stazionario", q: String.raw`Determina l'ordinata del punto di massimo di $f(x) = -3x^2 + 18x + 54$`, s: String.raw`$f'(x) = -6x+18=0 \Rightarrow x=3 \Rightarrow y=f(3)=-27+54+54=81$` },
+
+      // 82-90: Teorema di Lagrange (10%)
+      { n: 82, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = x^2 - 4x + 1$ in $[80,\, 84]$`, s: String.raw`$f'(c) = 160 \Rightarrow 2c - 4 = 160 \Rightarrow c = 82$` },
+      { n: 83, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = x^2 + 5x - 2$ in $[81,\, 85]$`, s: String.raw`$f'(c) = 171 \Rightarrow 2c + 5 = 171 \Rightarrow c = 83$` },
+      { n: 84, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = \sqrt{x - 80}$ in $[80,\, 96]$`, s: String.raw`$\frac{1}{2\sqrt{c-80}} = \frac{4-0}{16} = \frac{1}{4} \Rightarrow c = 84$` },
+      { n: 85, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = 3x^2 - 10x + 4$ in $[82,\, 88]$`, s: String.raw`$f'(c) = 500 \Rightarrow 6c - 10 = 500 \Rightarrow c = 85$` },
+      { n: 86, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = \frac{1}{x - 84}$ in $[85,\, 88]$`, s: String.raw`$-\frac{1}{(c-84)^2} = \frac{1/4 - 1}{3} = -\frac{1}{4} \Rightarrow c = 86$` },
+      { n: 87, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = 2x^2 + 7x - 3$ in $[84,\, 90]$`, s: String.raw`$f'(c) = 355 \Rightarrow 4c + 7 = 355 \Rightarrow c = 87$` },
+      { n: 88, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = \sqrt{x - 79}$ in $[80,\, 104]$`, s: String.raw`$\frac{1}{2\sqrt{c-79}} = \frac{5-1}{24} = \frac{1}{6} \Rightarrow c = 88$` },
+      { n: 89, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = -x^2 + 20x - 5$ in $[86,\, 92]$`, s: String.raw`$f'(c) = -158 \Rightarrow -2c + 20 = -158 \Rightarrow c = 89$` },
+      { n: 90, cat: "Teorema di Lagrange", q: String.raw`Determina $c$ garantito dal teorema di Lagrange per $f(x) = \frac{1}{x - 87}$ in $[88,\, 96]$`, s: String.raw`$-\frac{1}{(c-87)^2} = \frac{1/9 - 1}{8} = -\frac{1}{9} \Rightarrow c = 90$` }
+    ];
+
+    // =========================================================================
+    // STATO APPLICAZIONE
+    // =========================================================================
+    let remaining = [];
+    let drawnOrder = [];       // Popolato SOLO quando si clicca "Mostra soluzione e numero"
+    let currentExercise = null;
+    let pendingNumber = null;  // Numero estratto ma ancora nascosto in memoria durante Shake/Esercizio
+    let phase = 'shake';       // 'shake' | 'shaking' | 'exercise' | 'solution'
+    let isReviewMode = false;
+    let snowEnabled = true;
+
+    const elPhaseShake = document.getElementById('phase-shake');
+    const elPhaseExercise = document.getElementById('phase-exercise');
+    const elShakeBall = document.getElementById('shake-ball');
+    const elShakeNumber = document.getElementById('shake-number');
+    const elShakeLabel = document.getElementById('shake-label');
+    const elShakeTitle = document.getElementById('shake-title');
+    const elShakeSubtitle = document.getElementById('shake-subtitle');
+    const elBtnDraw = document.getElementById('btn-draw');
+    const elAllDone = document.getElementById('all-done-banner');
+
+    const elExCatBadge = document.getElementById('ex-category-badge');
+    const elExOrderBadge = document.getElementById('ex-order-badge');
+    const elExReviewBadge = document.getElementById('ex-review-badge');
+    const elExQuestion = document.getElementById('ex-question');
+    const elSolBox = document.getElementById('solution-box');
+    const elSolNumber = document.getElementById('sol-number');
+    const elSolText = document.getElementById('sol-text');
+    const elBtnShowSol = document.getElementById('btn-show-solution');
+    const elBtnNextShake = document.getElementById('btn-next-shake');
+
+    const elCountDrawn = document.getElementById('count-drawn');
+    const elCountRemaining = document.getElementById('count-remaining');
+    const elBoard = document.getElementById('tombola-board');
+    const elBoardPanel = document.getElementById('board-panel');
+
+    const elHistoryModal = document.getElementById('history-modal');
+    const elHistoryList = document.getElementById('history-list');
+    const elResetModal = document.getElementById('reset-modal');
+
+    function renderMath(element) {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(element, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function buildBoard() {
+      elBoard.innerHTML = '';
+      for (let i = 1; i <= 90; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `cell-${i}`;
+        btn.textContent = i;
+        btn.className = 'board-cell aspect-square rounded-lg text-xs sm:text-[13px] font-semibold border border-white/10 bg-white/5 text-emerald-100/50 flex items-center justify-center';
+        btn.addEventListener('click', () => {
+          if (drawnOrder.includes(i)) {
+            openExerciseByNumber(i, true);
+            if (window.innerWidth < 1280) {
+              elBoardPanel.classList.add('hidden');
+            }
+          }
+        });
+        elBoard.appendChild(btn);
+      }
+    }
+
+    function updateBoardAndCounters() {
+      elCountDrawn.textContent = drawnOrder.length;
+      elCountRemaining.textContent = 90 - drawnOrder.length;
+
+      for (let i = 1; i <= 90; i++) {
+        const cell = document.getElementById(`cell-${i}`);
+        if (!cell) continue;
+        cell.className = 'board-cell aspect-square rounded-lg text-xs sm:text-[13px] font-semibold border flex items-center justify-center';
+        if (drawnOrder.includes(i)) {
+          if (currentExercise && currentExercise.n === i && phase === 'solution') {
+            cell.classList.add('board-cell-current');
+          } else {
+            cell.classList.add('board-cell-drawn');
+          }
+          cell.title = `Rivedi esercizio #${i}`;
+        } else {
+          cell.classList.add('border-white/10', 'bg-white/5', 'text-emerald-100/45', 'cursor-default');
+          cell.title = '';
+        }
+      }
+    }
+
+    function updateHistoryList() {
+      if (drawnOrder.length === 0) {
+        elHistoryList.innerHTML = '<p class="text-sm text-emerald-100/70 italic text-center py-6">Nessun numero ancora estratto.</p>';
+        return;
+      }
+      elHistoryList.innerHTML = '';
+      [...drawnOrder].reverse().forEach((num, idx) => {
+        const orderIndex = drawnOrder.length - idx;
+        const ex = EXERCISES.find(e => e.n === num);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'w-full text-left flex items-center gap-3 p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition cursor-pointer';
+        row.innerHTML = `
+          <div class="w-10 h-10 rounded-full ball-gold flex items-center justify-center text-[#1c1917] font-extrabold text-sm shrink-0">${num}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs text-[#f3cf7a] font-bold">Estrazione #${orderIndex} &bull; ${ex.cat}</div>
+            <div class="text-xs text-emerald-100/80 truncate">Clicca per rivedere esercizio e soluzione</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          elHistoryModal.classList.add('hidden');
+          openExerciseByNumber(num, true);
+        });
+        elHistoryList.appendChild(row);
+      });
+    }
+
+    function initGame() {
+      remaining = EXERCISES.map(e => e.n);
+      drawnOrder = [];
+      currentExercise = null;
+      pendingNumber = null;
+      isReviewMode = false;
+      buildBoard();
+      showShakePhase();
+      updateBoardAndCounters();
+      updateHistoryList();
+    }
+
+    function showShakePhase() {
+      phase = 'shake';
+      isReviewMode = false;
+      elPhaseExercise.classList.add('hidden');
+      elPhaseShake.classList.remove('hidden');
+      elShakeBall.classList.remove('shaking');
+      elShakeNumber.textContent = '?';
+      elShakeLabel.textContent = 'Pronta';
+      elShakeTitle.textContent = remaining.length === 90
+        ? 'Pronti per la prima estrazione?'
+        : 'Pronti per la prossima estrazione?';
+
+      if (remaining.length === 0) {
+        elBtnDraw.classList.add('hidden');
+        elAllDone.classList.remove('hidden');
+        elShakeNumber.textContent = '90';
+        elShakeLabel.textContent = 'Finito!';
+        elShakeSubtitle.textContent = 'Hai estratto tutti i 90 numeri della Tombola Matematica di Natale!';
+      } else {
+        elBtnDraw.classList.remove('hidden');
+        elBtnDraw.disabled = false;
+        elAllDone.classList.add('hidden');
+        elShakeSubtitle.innerHTML = 'Premi il pulsante o il tasto <kbd class="px-2 py-0.5 rounded bg-stone-200 border border-stone-300 text-stone-800 font-mono text-xs">Spazio</kbd> per mescolare l\'urna ed estrarre un esercizio casuale.';
+      }
+      updateBoardAndCounters();
+    }
+
+    function startShakeAndDraw() {
+      if (phase === 'shaking' || remaining.length === 0) return;
+      phase = 'shaking';
+      elBtnDraw.disabled = true;
+      elShakeBall.classList.add('shaking');
+      elShakeLabel.textContent = 'Mescolo...';
+      elShakeTitle.textContent = 'L\'urna sta girando...';
+
+      const spinInterval = setInterval(() => {
+        const randIdx = Math.floor(Math.random() * remaining.length);
+        elShakeNumber.textContent = remaining[randIdx];
+      }, 65);
+
+      setTimeout(() => {
+        clearInterval(spinInterval);
+        elShakeBall.classList.remove('shaking');
+
+        // Estrazione casuale senza ripetizioni: il numero resta in pendingNumber
+        const chosenIdx = Math.floor(Math.random() * remaining.length);
+        const chosenNum = remaining.splice(chosenIdx, 1)[0];
+        pendingNumber = chosenNum;
+        currentExercise = EXERCISES.find(e => e.n === chosenNum);
+
+        elShakeNumber.textContent = '!';
+        elShakeLabel.textContent = 'Estratto!';
+
+        // NON aggiorniamo ancora tabellone, contatori o cronologia!
+        showExercisePhase(currentExercise, drawnOrder.length + 1, false);
+      }, 1500);
+    }
+
+    function getCategoryColor(cat) {
+      if (cat.includes('Derivata')) return 'bg-[#8f1d2c]';
+      if (cat.includes('Limite')) return 'bg-[#123326]';
+      if (cat.includes('stazionario')) return 'bg-[#9b6b18]';
+      return 'bg-[#3b2f63]';
+    }
+
+    function showExercisePhase(ex, orderNum, reviewMode) {
+      currentExercise = ex;
+      isReviewMode = reviewMode;
+      phase = 'exercise';
+
+      elPhaseShake.classList.add('hidden');
+      elPhaseExercise.classList.remove('hidden');
+      elPhaseExercise.classList.remove('animate-stage');
+      void elPhaseExercise.offsetWidth;
+      elPhaseExercise.classList.add('animate-stage');
+
+      elExCatBadge.textContent = ex.cat;
+      elExCatBadge.className = `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[#fff8e7] text-xs sm:text-sm font-bold uppercase tracking-wider ${getCategoryColor(ex.cat)}`;
+      elExOrderBadge.textContent = `Estrazione #${orderNum} di 90`;
+      elExReviewBadge.classList.toggle('hidden', !reviewMode);
+
+      elExQuestion.innerHTML = ex.q;
+      elSolNumber.textContent = ex.n;
+      elSolText.innerHTML = ex.s;
+
+      elSolBox.classList.add('hidden');
+      elBtnShowSol.classList.remove('hidden');
+      elBtnNextShake.classList.add('hidden');
+
+      renderMath(elExQuestion);
+      updateBoardAndCounters();
+    }
+
+    function revealSolution() {
+      if (phase !== 'exercise' || !currentExercise) return;
+      phase = 'solution';
+
+      // SOLO ORA il numero entra nel tabellone, nella cronologia e aggiorna i contatori
+      if (!isReviewMode && pendingNumber !== null && !drawnOrder.includes(pendingNumber)) {
+        drawnOrder.push(pendingNumber);
+        pendingNumber = null;
+        updateHistoryList();
+      }
+
+      elSolBox.classList.remove('hidden');
+      elSolBox.classList.remove('animate-stage');
+      void elSolBox.offsetWidth;
+      elSolBox.classList.add('animate-stage');
+
+      elBtnShowSol.classList.add('hidden');
+      elBtnNextShake.classList.remove('hidden');
+
+      renderMath(elSolText);
+      updateBoardAndCounters();
+      launchConfetti();
+    }
+
+    function openExerciseByNumber(num, reviewMode = true) {
+      const ex = EXERCISES.find(e => e.n === num);
+      if (!ex) return;
+      const orderNum = drawnOrder.indexOf(num) + 1;
+      showExercisePhase(ex, orderNum > 0 ? orderNum : drawnOrder.length, reviewMode);
+    }
+
+    elBtnDraw.addEventListener('click', startShakeAndDraw);
+    elBtnShowSol.addEventListener('click', revealSolution);
+    elBtnNextShake.addEventListener('click', showShakePhase);
+
+    document.getElementById('btn-toggle-snow').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      document.getElementById('snow-canvas').style.display = snowEnabled ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-toggle-history').addEventListener('click', () => {
+      updateHistoryList();
+      elHistoryModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-history').addEventListener('click', () => elHistoryModal.classList.add('hidden'));
+    elHistoryModal.addEventListener('click', (e) => { if (e.target === elHistoryModal) elHistoryModal.classList.add('hidden'); });
+
+    document.getElementById('btn-toggle-board').addEventListener('click', () => {
+      elBoardPanel.classList.toggle('hidden');
+      if (!elBoardPanel.classList.contains('hidden')) {
+        elBoardPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    document.getElementById('btn-close-board-mobile').addEventListener('click', () => elBoardPanel.classList.add('hidden'));
+
+    document.getElementById('btn-reset-open').addEventListener('click', () => elResetModal.classList.remove('hidden'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => elResetModal.classList.add('hidden'));
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      elResetModal.classList.add('hidden');
+      initGame();
+    });
+    elResetModal.addEventListener('click', (e) => { if (e.target === elResetModal) elResetModal.classList.add('hidden'); });
+
+    window.addEventListener('keydown', (e) => {
+      if (!elHistoryModal.classList.contains('hidden') || !elResetModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          elHistoryModal.classList.add('hidden');
+          elResetModal.classList.add('hidden');
+        }
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'Enter') {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'BUTTON' && e.code === 'Enter') return;
+        e.preventDefault();
+        if (phase === 'shake') startShakeAndDraw();
+        else if (phase === 'exercise') revealSolution();
+        else if (phase === 'solution') showShakePhase();
+      }
+    });
+
+    // Neve animata
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const count = Math.min(80, Math.floor((snowCanvas.width * snowCanvas.height) / 18000));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.5 + 0.8,
+        speed: Math.random() * 0.8 + 0.3,
+        drift: Math.random() * 0.5 - 0.25,
+        opacity: Math.random() * 0.5 + 0.2
+      }));
+    }
+
+    function animateSnow() {
+      if (snowEnabled) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        for (const f of snowflakes) {
+          f.y += f.speed;
+          f.x += f.drift;
+          if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
+          if (f.x > snowCanvas.width) f.x = 0;
+          if (f.x < 0) f.x = snowCanvas.width;
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+          snowCtx.fill();
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    // Coriandoli
+    const confCanvas = document.getElementById('confetti-canvas');
+    const confCtx = confCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function resizeConfetti() {
+      confCanvas.width = window.innerWidth;
+      confCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      const colors = ['#f3cf7a', '#d9a441', '#b91c2e', '#ffffff', '#34d399'];
+      const originX = window.innerWidth / 2;
+      const originY = window.innerHeight / 2;
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7 + 3;
+        confettiParticles.push({
+          x: originX, y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: Math.random() * 7 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.life -= 0.016;
+        p.rot += p.vrot;
+        confCtx.save();
+        confCtx.translate(p.x, p.y);
+        confCtx.rotate(p.rot);
+        confCtx.globalAlpha = Math.max(0, p.life);
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        confCtx.restore();
+      }
+      if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+      else confettiRunning = false;
+    }
+
+    window.addEventListener('resize', () => { resizeSnow(); resizeConfetti(); });
+    window.onload = function () {
+      resizeSnow();
+      resizeConfetti();
+      animateSnow();
+      initGame();
+    };
+  </script>
+</body>
+</html>

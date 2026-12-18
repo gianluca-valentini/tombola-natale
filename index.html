@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombole di Natale — Edizione 2026</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts (con fallback eleganti di sistema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --pine-top: #0b261d;
+      --pine-bottom: #071913;
+      --gold: #e6c15a;
+      --gold-light: #f5d77f;
+      --burgundy: #8f1d2c;
+      --burgundy-light: #b52639;
+      --cream: #fcf9f2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #134031 0%, var(--pine-top) 50%, var(--pine-bottom) 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    }
+
+    /* Neve leggera sullo sfondo */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Card interattive delle tombole */
+    .bingo-card {
+      background: linear-gradient(160deg, rgba(16, 48, 37, 0.88) 0%, rgba(9, 30, 23, 0.94) 100%);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(230, 193, 90, 0.30);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.25s ease,
+                  box-shadow 0.25s ease,
+                  background 0.25s ease;
+    }
+
+    .bingo-card:hover,
+    .bingo-card:focus-visible {
+      transform: translateY(-6px);
+      border-color: var(--gold-light);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5), 0 0 26px rgba(230, 193, 90, 0.32);
+      background: linear-gradient(160deg, rgba(20, 60, 46, 0.95) 0%, rgba(11, 35, 27, 0.98) 100%);
+      outline: none;
+    }
+
+    .bingo-card:active {
+      transform: translateY(-2px);
+    }
+
+    /* Badge circolare icona */
+    .icon-badge {
+      background: radial-gradient(circle at 30% 25%, var(--burgundy-light) 0%, var(--burgundy) 70%, #520d16 100%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 8px 20px rgba(143, 29, 44, 0.45);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bingo-card:hover .icon-badge {
+      transform: scale(1.08) rotate(-3deg);
+      box-shadow: 0 10px 26px rgba(230, 193, 90, 0.4);
+    }
+
+    /* Pulsante CTA interno alla card */
+    .card-cta {
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%);
+      color: #181104;
+      box-shadow: 0 6px 16px rgba(230, 193, 90, 0.25);
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .bingo-card:hover .card-cta {
+      filter: brightness(1.06);
+      transform: translateX(2px);
+    }
+
+    /* Animazione di ingresso morbida */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .delay-1 { animation-delay: 0.08s; opacity: 0; }
+    .delay-2 { animation-delay: 0.16s; opacity: 0; }
+    .delay-3 { animation-delay: 0.24s; opacity: 0; }
+
+    /* Decorative gold divider */
+    .gold-divider {
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent 0%, rgba(230, 193, 90, 0.65) 50%, transparent 100%);
+    }
+  </style>
+</head>
+<body class="relative antialiased flex flex-col min-h-screen">
+  <!-- Canvas neve animata -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Toggle neve in alto a destra -->
+  <div class="fixed top-4 right-4 z-20">
+    <button
+      id="btn-toggle-snow"
+      type="button"
+      aria-label="Attiva o metti in pausa la neve"
+      class="px-3.5 py-2 rounded-xl bg-[#0f3327]/85 hover:bg-[#164736] border border-[#e6c15a]/40 text-[#f5d77f] text-xs sm:text-sm font-semibold shadow-lg backdrop-blur-md transition flex items-center gap-2 cursor-pointer"
+    >
+      <span id="snow-icon">❄️</span>
+      <span id="snow-label">Neve attiva</span>
+    </button>
+  </div>
+
+  <!-- Contenitore principale -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16">
+    <!-- Intestazione -->
+    <header class="text-center max-w-2xl mx-auto mb-10 sm:mb-14 animate-in">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#8f1d2c]/85 border border-[#e6c15a]/55 text-[#f5d77f] text-xs sm:text-sm font-bold uppercase tracking-widest shadow-md mb-5">
+        <span>✦</span>
+        <span>Edizione Natalizia &bull; 2026</span>
+        <span>✦</span>
+      </div>
+
+      <h1 class="font-serif-title text-4xl sm:text-6xl font-extrabold tracking-tight text-[#f5d77f] drop-shadow-md leading-tight mb-4">
+        Tombole di Natale
+      </h1>
+
+      <div class="gold-divider w-44 mx-auto mb-5"></div>
+
+      <p class="text-base sm:text-xl text-emerald-50/90 font-medium leading-relaxed">
+        Scegli la tombola interattiva da avviare in classe
+      </p>
+    </header>
+
+    <!-- Griglia delle 3 Tombole -->
+    <section class="w-full grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch">
+      <!-- Card 1: Matematica -->
+      <a
+        href="matematica-5-scientifico.html"
+        class="bingo-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between text-left animate-in delay-1 group"
+      >
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-6">
+            <div class="icon-badge w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0">
+              <!-- Icona SVG Sigma / Matematica -->
+              <svg class="w-8 h-8 text-[#f5d77f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6H7l6 6-6 6h11" />
+              </svg>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#e6c15a]/15 border border-[#e6c15a]/35 text-[#f5d77f] text-[11px] font-bold uppercase tracking-wider">
+              5ª Scientifico
+            </span>
+          </div>
+
+          <h2 class="font-serif-title text-2xl sm:text-[26px] font-bold text-[#fcf9f2] mb-1.5 leading-snug">
+            Tombola Matematica
+          </h2>
+          <p class="text-sm font-semibold text-[#e6c15a] mb-3">
+            5ª Liceo Scientifico
+          </p>
+          <p class="text-sm sm:text-[15px] text-emerald-100/80 leading-relaxed mb-7">
+            Derivate, limiti, punti stazionari e Lagrange (1–90)
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-white/10">
+          <span class="text-xs font-semibold text-emerald-200/75 uppercase tracking-wider">90 Esercizi</span>
+          <span class="card-cta px-4 py-2 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5">
+            Apri
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 2: Fisica -->
+      <a
+        href="fisica-3-linguistico.html"
+        class="bingo-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between text-left animate-in delay-2 group"
+      >
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-6">
+            <div class="icon-badge w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0">
+              <!-- Icona SVG Atomo / Fisica -->
+              <svg class="w-8 h-8 text-[#f5d77f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(30 12 12)" />
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)" />
+                <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(90 12 12)" />
+              </svg>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#e6c15a]/15 border border-[#e6c15a]/35 text-[#f5d77f] text-[11px] font-bold uppercase tracking-wider">
+              3ª Linguistico
+            </span>
+          </div>
+
+          <h2 class="font-serif-title text-2xl sm:text-[26px] font-bold text-[#fcf9f2] mb-1.5 leading-snug">
+            Tombola della Fisica
+          </h2>
+          <p class="text-sm font-semibold text-[#e6c15a] mb-3">
+            3ª Liceo Linguistico
+          </p>
+          <p class="text-sm sm:text-[15px] text-emerald-100/80 leading-relaxed mb-7">
+            Equivalenze, densità, misure ripetute e vettori (1–90)
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-white/10">
+          <span class="text-xs font-semibold text-emerald-200/75 uppercase tracking-wider">90 Problemi</span>
+          <span class="card-cta px-4 py-2 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5">
+            Apri
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 3: Chimica -->
+      <a
+        href="chimica-1.html"
+        class="bingo-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between text-left animate-in delay-3 group"
+      >
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-6">
+            <div class="icon-badge w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0">
+              <!-- Icona SVG Beuta / Chimica -->
+              <svg class="w-8 h-8 text-[#f5d77f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 3h6" />
+                <path d="M10 3v6.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V3" />
+                <path d="M7.5 15.5h9" />
+              </svg>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-[#e6c15a]/15 border border-[#e6c15a]/35 text-[#f5d77f] text-[11px] font-bold uppercase tracking-wider">
+              12 Cartelle
+            </span>
+          </div>
+
+          <h2 class="font-serif-title text-2xl sm:text-[26px] font-bold text-[#fcf9f2] mb-1.5 leading-snug">
+            Tombola Chimica
+          </h2>
+          <p class="text-sm font-semibold text-[#e6c15a] mb-3">
+            La Tavola Periodica
+          </p>
+          <p class="text-sm sm:text-[15px] text-emerald-100/80 leading-relaxed mb-7">
+            118 elementi in 12 cartelle equilibrate con modalità quiz
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-white/10">
+          <span class="text-xs font-semibold text-emerald-200/75 uppercase tracking-wider">118 Elementi</span>
+          <span class="card-cta px-4 py-2 rounded-xl text-sm font-extrabold inline-flex items-center gap-1.5">
+            Apri
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+        </div>
+      </a>
+    </section>
+  </main>
+
+  <!-- Footer minimal -->
+  <footer class="relative z-10 w-full max-w-5xl mx-auto px-5 pb-8 pt-2 text-center">
+    <div class="gold-divider w-full mb-5 opacity-60"></div>
+    <p class="text-xs sm:text-sm text-emerald-100/70 font-medium leading-relaxed">
+      Pronto per GitHub Pages &bull; Apri in modalità schermo intero o orizzontale per la migliore esperienza in classe.
+    </p>
+  </footer>
+
+  <!-- Script neve leggera e toggle -->
+  <script>
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    const btnToggleSnow = document.getElementById('btn-toggle-snow');
+    const snowIcon = document.getElementById('snow-icon');
+    const snowLabel = document.getElementById('snow-label');
+
+    let snowEnabled = true;
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const count = Math.min(70, Math.floor((snowCanvas.width * snowCanvas.height) / 19000));
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.3 + 0.8,
+        speed: Math.random() * 0.7 + 0.25,
+        drift: Math.random() * 0.4 - 0.2,
+        opacity: Math.random() * 0.45 + 0.15
+      }));
+    }
+
+    function animateSnow() {
+      if (snowEnabled) {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        for (const f of snowflakes) {
+          f.y += f.speed;
+          f.x += f.drift;
+          if (f.y > snowCanvas.height) {
+            f.y = -6;
+            f.x = Math.random() * snowCanvas.width;
+          }
+          if (f.x > snowCanvas.width) f.x = 0;
+          if (f.x < 0) f.x = snowCanvas.width;
+
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+          snowCtx.fill();
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    btnToggleSnow.addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      snowCanvas.style.display = snowEnabled ? 'block' : 'none';
+      snowIcon.textContent = snowEnabled ? '❄️' : '⏸️';
+      snowLabel.textContent = snowEnabled ? 'Neve attiva' : 'Neve in pausa';
+    });
+
+    window.addEventListener('resize', resizeSnow);
+    window.onload = function () {
+      resizeSnow();
+      animateSnow();
+    };
+  </script>
+</body>
+</html>
